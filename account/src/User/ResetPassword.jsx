@@ -2,13 +2,8 @@ import React, { useState } from "react";
 import { resetPassword } from "../features/user/userSlice";
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux'
-import {
-  Container,
-  Form,
-  Segment,
-  Button,
-  Message,
-} from "semantic-ui-react";
+import { Paper, SimpleGrid, Stack, PasswordInput, Button, Text, Alert } from "@mantine/core";
+import TextContainer from "../App/TextContainer";
 
 const ResetPassword = (props) => {
   const dispatch = useDispatch();
@@ -74,58 +69,56 @@ const ResetPassword = (props) => {
     }
   };
 
+  const onSubmit = (event) => {
+    event.preventDefault();
+    handleResetPassword();
+  };
+
   return (
-    <div>
-      <Container text>
-        <Segment>
-          <Form className="raised padding segment">
-            <Form.Group widths="equal">
-              <Form.Field>
-                <Form.Input
-                  name="password"
-                  type="password"
-                  onChange={e => setPassword(e.target.value)}
-                  error={passwordError}
-                  label="Password"
-                  placeholder="Password..."
-                />
-              </Form.Field>
-              <Form.Field>
-                <Form.Input
-                  name="confirmPassword"
-                  type="password"
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  error={confirmPasswordError}
-                  label="Confirm Password"
-                  placeholder="Confirm Password..."
-                />
-              </Form.Field>
-            </Form.Group>
-            <Button
-              size="large"
-              content="Reset Password"
-              onClick={handleResetPassword}
-              fluid
-            />
+    <TextContainer>
+      <Paper withBorder p="md">
+        <Paper component="form" withBorder shadow="sm" p="md" onSubmit={onSubmit} noValidate>
+          <Stack gap="md">
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <PasswordInput
+                name="password"
+                autoComplete="new-password"
+                onChange={e => setPassword(e.target.value)}
+                error={passwordError}
+                label="Password"
+                placeholder="Password..."
+              />
+              <PasswordInput
+                name="confirmPassword"
+                autoComplete="new-password"
+                onChange={e => setConfirmPassword(e.target.value)}
+                error={confirmPasswordError}
+                label="Confirm Password"
+                placeholder="Confirm Password..."
+              />
+            </SimpleGrid>
+            <Button type="submit" size="md" fullWidth>
+              Reset Password
+            </Button>
             {checkInputMessages.length > 0 && (
-              <div style={{ marginTop: "10px" }}>
+              <div>
                 {checkInputMessages.map((msg) => (
-                  <p key={msg} style={{ color: "red" }}>
+                  <Text key={msg} c="red" mb="xs">
                     {msg}
-                  </p>
+                  </Text>
                 ))}
               </div>
             )}
-          </Form>
-          {resetError && (
-            <Message negative>
-              <p>{resetError.text}</p>
-              {resetError.newLink && <p><Link to="/send-reset-password">Request a new password reset email</Link></p>}
-            </Message>
-          )}
-        </Segment>
-      </Container>
-    </div>
+          </Stack>
+        </Paper>
+        {resetError && (
+          <Alert color="red" mt="md">
+            <Text>{resetError.text}</Text>
+            {resetError.newLink && <Text mt="xs"><Link to="/send-reset-password">Request a new password reset email</Link></Text>}
+          </Alert>
+        )}
+      </Paper>
+    </TextContainer>
   );
 };
 

@@ -1,10 +1,7 @@
-import { Menu, Dropdown } from "semantic-ui-react";
+import { Paper, Group, Menu, UnstyledButton } from "@mantine/core";
+import { IconCaretDownFilled } from "@tabler/icons-react";
 import { useSelector, useDispatch } from 'react-redux'
 import { logoutUser } from "../features/user/userSlice";
-
-const navStyle = {
-  marginBottom: "30px"
-};
 
 const Navigation = (props) => {
   const dispatch = useDispatch();
@@ -17,24 +14,30 @@ const Navigation = (props) => {
 
   var profileLink = process.env.REACT_APP_ACCOUNT_SERVER + "/profile";
   return (
-    <div>
-      <Menu style={navStyle}>
-        <Menu.Item name="systems" header>
+    <Paper component="nav" withBorder shadow="xs" mb={30}>
+      <Group gap={0} justify="space-between" wrap="nowrap">
+        <div className="site-nav__item site-nav__brand">
           {process.env.REACT_APP_SITE_NAME}
-        </Menu.Item>
+        </div>
         {authenticated && (
-          <Menu.Menu position="right">
-            <Menu.Item href={process.env.REACT_APP_ADMIN_SERVER}>Manage your radio systems</Menu.Item>
-            <Dropdown item text={ email }>
-              <Dropdown.Menu>
-                <Dropdown.Item href={profileLink}>Profile</Dropdown.Item>
-                <Dropdown.Item onClick={logout}>Logout</Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown>
-          </Menu.Menu>
+          <Group gap={0} wrap="nowrap" style={{ minWidth: 0 }}>
+            <a className="site-nav__item site-nav__link" href={process.env.REACT_APP_ADMIN_SERVER}>Manage your radio systems</a>
+            <Menu position="bottom-end" shadow="md" width={160}>
+              <Menu.Target>
+                <UnstyledButton className="site-nav__item site-nav__link">
+                  <span className="site-nav__email">{email}</span>
+                  <IconCaretDownFilled size={12} style={{ flexShrink: 0 }} aria-hidden />
+                </UnstyledButton>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item component="a" href={profileLink}>Profile</Menu.Item>
+                <Menu.Item onClick={logout}>Logout</Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Group>
         )}
-      </Menu>
-    </div>
+      </Group>
+    </Paper>
   );
 }
 

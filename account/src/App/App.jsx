@@ -2,7 +2,8 @@ import React from "react"
 import Navigation from "./Navigation"
 import { Routes, Route, Link } from 'react-router-dom';
 
-import { Container, Header } from "semantic-ui-react";
+import { Title, Text } from "@mantine/core";
+import TextContainer from "./TextContainer";
 import Restricted from "./Restricted"
 
 import Login from "../User/Login"
@@ -16,11 +17,11 @@ import ResetPassword from "../User/ResetPassword"
 import Terms from "../User/Terms"
 
 const NotFound = () => (
-	<Container text>
-		<Header as="h1">Page not found</Header>
-		<p>We couldn't find the page you were looking for.</p>
+	<TextContainer>
+		<Title order={1} mb="sm">Page not found</Title>
+		<Text mb="sm">We couldn't find the page you were looking for.</Text>
 		<Link to="/">Go to your account</Link>
-	</Container>
+	</TextContainer>
 )
 
 const App = (params) => {

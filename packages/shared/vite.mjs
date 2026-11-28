@@ -12,12 +12,15 @@
 // always did; otherwise Vite takes NODE_ENV from the environment, and the test
 // stack's "test" produces a development build.
 //
+// minifyCss: apps still on Semantic UI leave it off (see below); an app that
+// has moved to Mantine turns it on.
+//
 // vite and @vitejs/plugin-react are passed in: they are each app's own
 // devDependencies, and this package has no dependencies of its own.
 
 const PREFIX = "REACT_APP_";
 
-export function reactAppConfig({ react, loadEnv, mode, root = process.cwd() }) {
+export function reactAppConfig({ react, loadEnv, mode, root = process.cwd(), minifyCss = false }) {
   const env = { ...loadEnv(mode, root, PREFIX) };
   for (const [key, value] of Object.entries(process.env)) {
     if (key.startsWith(PREFIX)) env[key] = value;
@@ -34,7 +37,7 @@ export function reactAppConfig({ react, loadEnv, mode, root = process.cwd() }) {
       outDir: "build",
       // Semantic UI's stylesheet has a selector the CSS minifier rejects
       // (":after .header"). It ships minified already, and our own CSS is small.
-      cssMinify: false,
+      cssMinify: minifyCss,
     },
     server: {
       // The port `npm start` used with Create React App.
