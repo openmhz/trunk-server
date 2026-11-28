@@ -1,12 +1,12 @@
 import React, { useLayoutEffect, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
-import ListTalkgroups from "../Talkgroups/ListTalkgroups.js";
-import MessageBox from "../Components/Message.js";
-import GetStarted from "./GetStarted.js";
-import SystemStatus from "./SystemStatus.js";
+import ListTalkgroups from "../Talkgroups/ListTalkgroups";
+import MessageBox from "../Components/Message";
+import GetStarted from "./GetStarted";
+import SystemStatus from "./SystemStatus";
 import { getErrorMessage } from "../Components/helpers";
-import ListGroups from "../Group/ListGroups.js";
-import GroupModal from "../Group/GroupModal.js";
+import ListGroups from "../Group/ListGroups";
+import GroupModal from "../Group/GroupModal";
 import { useGetSystemsQuery, useGetTalkgroupsQuery, useGetGroupsQuery, useDeleteGroupMutation, useDeleteSystemMutation, useImportTalkgroupsMutation, useSaveGroupOrderMutation } from '../features/api/apiSlice'
 import {
   Button,
