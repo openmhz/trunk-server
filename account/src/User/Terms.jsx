@@ -90,8 +90,8 @@ const Terms = () => {
         {requestMessage && <Alert color="red" mt="md">{requestMessage}</Alert>}
         {user.terms !== 1.1 && (
           <Button.Group w="100%" mb="xl">
-            <Button size="md" flex={1} onClick={handleDecline} style={{ borderTopLeftRadius: 0 }}>Decline</Button>
-            <Button size="md" flex={1} color="green" autoContrast={false} onClick={handleAccept} style={{ borderTopRightRadius: 0 }}>
+            <Button size="md" flex={1} variant="default" onClick={handleDecline} style={{ borderTopLeftRadius: 0 }}>Decline</Button>
+            <Button size="md" flex={1} color="green" onClick={handleAccept} style={{ borderTopRightRadius: 0 }}>
               Accept
             </Button>
           </Button.Group>
