@@ -236,6 +236,7 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         - REACT_APP_BACKEND_SERVER
+        - REACT_APP_ACCOUNT_SERVER
         - REACT_APP_FRONTEND_SERVER
         - REACT_APP_SITE_NAME
         - REACT_APP_GOOGLE_ANALYTICS

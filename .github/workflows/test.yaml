@@ -32,6 +32,9 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Check every REACT_APP_* variable reaches its image build
+        run: node scripts/check-build-args.js
+
       - name: Check the database scripts parse
         run: |
           bash -n mongo/db.sh
