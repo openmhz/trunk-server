@@ -2,12 +2,10 @@ import { useState } from "react";
 import { registerUser } from "../features/user/userSlice";
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux'
-import {
-  Container,
-  Header,
-  Message,
-  Icon
-} from "semantic-ui-react";
+import { Title, Text } from "@mantine/core";
+import TextContainer from "../App/TextContainer";
+import { IconTrophy } from "@tabler/icons-react";
+import Notice from "../App/Notice";
 
 import UserForm from "./UserForm";
 
@@ -28,23 +26,15 @@ function Register(props) {
   };
 
   return (
-    <div>
-      <Container text>
-        <Message icon>
-          <Icon name='trophy' />
-          <Message.Content>
-            <Message.Header>Welcome!</Message.Header>
-            <p>Creating an account on OpenMHz is the first step in sharing radio system recordings using Trunk Recorder.</p>
-            <p>After creating an account, head over <a href="https://github.com/TrunkRecorder/trunk-recorder">here</a> to learn more about Trunk Recorder</p>
-            <p> - Luke</p>
-          </Message.Content>
-        </Message>
-      </Container>
-      <Container text>
-        <Header style={{ paddingTop: '20px' }} as="h1">Register</Header>
-        <UserForm onSubmit={onRegisterSubmit} requestMessage={requestMessage} isWaiting={props.isWaiting} />
-      </Container>
-    </div>
+    <TextContainer>
+      <Notice icon={IconTrophy} title="Welcome!">
+        <Text>Creating an account on OpenMHz is the first step in sharing radio system recordings using Trunk Recorder.</Text>
+        <Text>After creating an account, head over <a href="https://github.com/TrunkRecorder/trunk-recorder">here</a> to learn more about Trunk Recorder</Text>
+        <Text>- Luke</Text>
+      </Notice>
+      <Title order={1} pt="md" mb="md">Register</Title>
+      <UserForm onSubmit={onRegisterSubmit} requestMessage={requestMessage} isWaiting={props.isWaiting} />
+    </TextContainer>
   );
 }
 

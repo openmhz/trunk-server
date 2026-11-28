@@ -1,12 +1,8 @@
 import React, { useState, useEffect } from "react";
-import {
-  Container,
-  Dimmer,
-  Loader,
-  Button,
-  Message,
-  Icon
-} from "semantic-ui-react";
+import { Group, Loader, Text, Button, Alert } from "@mantine/core";
+import TextContainer from "../App/TextContainer";
+import { IconCheck, IconExclamationMark } from "@tabler/icons-react";
+import Notice from "../App/Notice";
 import { Link, useParams } from "react-router-dom";
 import { confirmEmail } from "../features/user/userSlice";
 import { useDispatch } from 'react-redux'
@@ -64,56 +60,48 @@ const ConfirmEmail = (props) => {
     }
   };
 
-  const dimmerProps = { active: loading };
-
   let body = null;
-  if (outcome && outcome.kind === "success") {
+  if (loading) {
     body = (
-      <Message icon>
-        <Icon name='check' />
-        <Message.Content>
-          <Message.Header>Success</Message.Header>
-          <p>{outcome.text}</p>
-          <Link to="/login?nextLocation=admin">
-            <Button
-              size="large"
-              content="Continue to login"
-              fluid
-            /></Link>
-        </Message.Content>
-      </Message>
+      <Group justify="center" gap="sm" py="xl">
+        <Loader size="sm" />
+        <Text>Confirming Email Address</Text>
+      </Group>
+    );
+  } else if (outcome && outcome.kind === "success") {
+    body = (
+      <Notice icon={IconCheck} title="Success">
+        <Text>{outcome.text}</Text>
+        <Button component={Link} to="/login?nextLocation=admin" size="md" fullWidth>
+          Continue to login
+        </Button>
+      </Notice>
     );
   } else if (outcome) {
     body = (
-      <Message icon>
-        <Icon name='exclamation' />
-        <Message.Content>
-          <Message.Header>We couldn't confirm your email</Message.Header>
-          <p>{outcome.text}</p>
-          {outcome.kind === "resend" && !resent && (
-            <Button
-              size="large"
-              content="Send a new confirmation email"
-              onClick={handleResend}
-              loading={sending}
-              disabled={sending}
-              fluid
-            />
-          )}
-          {resent && <Message positive>A new confirmation email is on its way. Please use the link in the newest email.</Message>}
-          {resendError && <Message negative>{resendError}</Message>}
-        </Message.Content>
-      </Message>
+      <Notice icon={IconExclamationMark} title="We couldn't confirm your email">
+        <Text>{outcome.text}</Text>
+        {outcome.kind === "resend" && !resent && (
+          <Button
+            size="md"
+            onClick={handleResend}
+            loading={sending}
+            disabled={sending}
+            fullWidth
+          >
+            Send a new confirmation email
+          </Button>
+        )}
+        {resent && <Alert color="green">A new confirmation email is on its way. Please use the link in the newest email.</Alert>}
+        {resendError && <Alert color="red">{resendError}</Alert>}
+      </Notice>
     );
   }
 
   return (
-    <Container text>
-      <Dimmer {...dimmerProps}>
-        <Loader indeterminate>Confirming Email Address</Loader>
-      </Dimmer>
+    <TextContainer>
       {body}
-    </Container>
+    </TextContainer>
   );
 }
 

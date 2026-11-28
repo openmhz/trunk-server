@@ -1,12 +1,6 @@
 import { useState } from "react";
-import {
-  Form,
-  Grid,
-  Segment,
-  Button,
-  Message,
-  Icon
-} from "semantic-ui-react";
+import { Container, Paper, Stack, Title, Text, TextInput, Button, Alert } from "@mantine/core";
+import { IconBolt, IconArrowLeft } from "@tabler/icons-react";
 import { sendResetPassword } from "../features/user/userSlice";
 import { Link } from "react-router-dom";
 import { useDispatch } from 'react-redux'
@@ -19,10 +13,6 @@ const SendResetPassword = () => {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState(false);
   const [resetSent, setResetSent] = useState(false);
-
-  const returnStyle = {
-    marginTop: "30px"
-  };
 
   const handleSendResetPassword = async () => {
     if (email === "") {
@@ -40,63 +30,58 @@ const SendResetPassword = () => {
     }
   };
 
-  var resetMessage = "";
+  const onSubmit = (event) => {
+    event.preventDefault();
+    handleSendResetPassword();
+  };
+
+  var resetMessage = null;
   if (checkInputMessages.length) {
     resetMessage = (
-      <Message compact warning icon>
-        <Icon name="lightning" />
-        <Message.Content>
-          <Message.Header>Problems...</Message.Header>
-          {checkInputMessages}
-        </Message.Content>
-      </Message>
+      <Alert color="yellow" icon={<IconBolt />} title="Problems..." mt="md">
+        {checkInputMessages}
+      </Alert>
     );
   }
 
   return (
-    <Grid verticalAlign="middle" centered>
-      <Grid.Row>
-        <Grid.Column width={6}>
-          {!resetSent ? (
-            <div>
-              <h2>Forgot your password?</h2>
-              <Form className="raised padding segment">
-                Enter the email address for your account.
-                <Form.Field>
-                  <Form.Input
-                    type="text"
-                    name="email"
-                    onChange={e => setEmail(e.target.value)}
-                    value={email}
-                    error={emailError}
-                    label="Email"
-                    placeholder="Email..."
-                  />
-                </Form.Field>
-                <Button
-                  size="large"
-                  content="Reset Password"
-                  onClick={handleSendResetPassword}
-                  fluid
-                />
-              </Form>
-              {resetMessage}
-            </div>
-          ) : (
-            <Segment raised padded="very">
-              <h2>Reset Link Sent </h2>
-              <div>
-                An email with a link to reset your password was sent to: {email}
-              </div>
-              <Link to="/" style={returnStyle}>
-                <Icon name="left arrow" />
-                Back to OpenMHz
-              </Link>
-            </Segment>
-          )}
-        </Grid.Column>
-      </Grid.Row>
-    </Grid>
+    <Container size={480} mt="xs">
+      {!resetSent ? (
+        <div>
+          <Title order={2} mb="md">Forgot your password?</Title>
+          <Paper component="form" withBorder shadow="sm" p="md" onSubmit={onSubmit} noValidate>
+            <Stack gap="sm">
+              <Text>Enter the email address for your account.</Text>
+              <TextInput
+                type="email"
+                name="email"
+                autoComplete="email"
+                onChange={e => setEmail(e.target.value)}
+                value={email}
+                error={emailError}
+                label="Email"
+                placeholder="Email..."
+              />
+              <Button type="submit" size="md" fullWidth>
+                Reset Password
+              </Button>
+            </Stack>
+          </Paper>
+          {resetMessage}
+        </div>
+      ) : (
+        <Paper withBorder shadow="sm" p="xl">
+          <Title order={2} mb="sm">Reset Link Sent</Title>
+          <Text mb="lg">
+            An email with a link to reset your password was sent to: {email}
+          </Text>
+          <Link to="/" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <IconArrowLeft size={16} aria-hidden />
+            Back to OpenMHz
+          </Link>
+        </Paper>
+      )}
+    </Container>
   );
 }
 

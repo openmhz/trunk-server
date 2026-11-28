@@ -1,13 +1,18 @@
 
 import React, { useEffect, useState, } from "react";
 import {
-  Form,
-  Dimmer,
-  Loader,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Group,
+  TextInput,
+  PasswordInput,
   Button,
-  Message,
-  Icon
-} from "semantic-ui-react";
+  Alert,
+  List,
+  LoadingOverlay,
+} from "@mantine/core";
+import { IconBolt } from "@tabler/icons-react";
 
 
 // ----------------------------------------------------
@@ -132,74 +137,61 @@ const UserForm = (props) => {
   }
 
 
-  var registerMessage = "";
-  var floatStyle = {
-    overflow: 'auto'
-  }
-  var dimmerProps = {};
-  if (props.isWaiting) {
-    dimmerProps["active"] = true;
-  }
+  let registerMessage = null;
 
   if (inputMessages.length > 0 || requestMessage.length > 0) {
-    var counter = 0;
     registerMessage = (
-      <Message compact warning icon>
-        <Icon name="lightning" />
-        <Message.Content>
-          <Message.Header>Problems...</Message.Header>
-          <ul>
-            {inputMessages.map(function (listValue) {
-              return <li key={`ListItem_${counter++}`}>{listValue}</li>;
-            })}
-            {requestMessage.length > 0 &&
-              <li key="req-mess">{requestMessage}</li>
-            }
-          </ul>
-        </Message.Content>
-      </Message>
+      <Alert color="yellow" icon={<IconBolt />} title="Problems..." mt="md">
+        <List size="md">
+          {inputMessages.map((listValue) => (
+            <List.Item key={listValue}>{listValue}</List.Item>
+          ))}
+          {requestMessage.length > 0 &&
+            <List.Item key="req-mess">{requestMessage}</List.Item>
+          }
+        </List>
+      </Alert>
     );
   }
 
   return (
     <div>
-      <Form
-        className="raised padding segment"
+      <Paper
+        component="form"
+        withBorder
+        shadow="sm"
+        p="md"
+        pos="relative"
         onSubmit={handleSubmit}
+        noValidate
       >
-        <Dimmer {...dimmerProps}>
-          <Loader indeterminate>Updating Profile</Loader>
-        </Dimmer>
-
-        <Form.Group widths="equal">
-          <Form.Field>
-            <Form.Input
+        <LoadingOverlay visible={!!props.isWaiting} loaderProps={{ children: "Updating Profile" }} />
+        <Stack gap="md">
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+            <TextInput
               type="text"
               name="firstName"
+              autoComplete="given-name"
               onChange={e => {setFirstName(e.target.value); setChanged(true)}}
               error={firstNameError}
               value={firstName}
               label="First name"
               placeholder="First Name..."
             />
-          </Form.Field>
-          <Form.Field>
-            <Form.Input
+            <TextInput
               type="text"
               name="lastName"
+              autoComplete="family-name"
               onChange={e => {setLastName(e.target.value); setChanged(true)}}
               error={lastNameError}
               value={lastName}
               label="Last name"
               placeholder="Last Name..."
             />
-          </Form.Field>
-        </Form.Group>
-        <Form.Group widths="equal">
-          <Form.Field>
-            <Form.Input
-              type="text"
+            <TextInput
+              type="email"
               name="email"
+              autoComplete="email"
               onChange={e => {setEmail(e.target.value); setChanged(true)}}
               error={emailError}
               value={email}
@@ -207,70 +199,58 @@ const UserForm = (props) => {
               label="Email"
               placeholder="Email..."
             />
-
-          </Form.Field>
-          <Form.Field>
-            <Form.Input
+            <TextInput
               type="text"
               name="screenName"
+              autoComplete="nickname"
               onChange={e => {setScreenName(e.target.value); setChanged(true)}}
               error={screenNameError}
               value={screenName}
               label="Screen Name"
               placeholder="Screen Name..."
+              description="Shown on OpenMHz for each of your systems"
+              inputWrapperOrder={["label", "input", "description", "error"]}
+              styles={{ description: { fontStyle: "italic", fontSize: "var(--mantine-font-size-sm)", color: "rgba(0,0,0,.87)", marginTop: 4 } }}
             />
-            <p style={{ fontStyle: "italic" }}>
-              Shown on OpenMHz for each of your systems
-            </p>
-          </Form.Field>
-        </Form.Group>
-        <Form.Group widths="equal">
-          <Form.Field>
-            <Form.Input
-              type="text"
-              name="location"
-              onChange={e => {setLocation(e.target.value); setChanged(true)}}
-              error={locationError}
-              value={location}
-              label="General Location"
-              placeholder="City, State..."
-            />
-          </Form.Field>
-        </Form.Group>
-        {isEditing !== true && (
-          <Form.Group widths="equal">
-            <Form.Field>
-              <Form.Input
+          </SimpleGrid>
+          <TextInput
+            type="text"
+            name="location"
+            onChange={e => {setLocation(e.target.value); setChanged(true)}}
+            error={locationError}
+            value={location}
+            label="General Location"
+            placeholder="City, State..."
+          />
+          {isEditing !== true && (
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <PasswordInput
                 name="password"
-                type="password"
+                autoComplete="new-password"
                 onChange={e => {setPassword(e.target.value); setChanged(true)}}
                 value={password}
                 error={passwordError}
-                disabled={isEditing}
                 label="Password"
                 placeholder="Password..."
               />
-            </Form.Field>
-            <Form.Field>
-              <Form.Input
+              <PasswordInput
                 name="confirmPassword"
-                type="password"
+                autoComplete="new-password"
                 onChange={e => {setConfirmPassword(e.target.value); setChanged(true)}}
                 value={confirmPassword}
                 error={confirmPasswordError}
-                disabled={isEditing}
                 label="Confirm Password"
                 placeholder="Confirm Password..."
               />
-            </Form.Field>
-          </Form.Group>
-        )}
-        <div style={floatStyle}>
-          <Button type="submit" size="large" floated="right" value="Login" color='blue' disabled={!changed}>
-            {isEditing !== true ? 'Register' : 'Update'}
-          </Button>
-        </div>
-      </Form>
+            </SimpleGrid>
+          )}
+          <Group justify="flex-end">
+            <Button type="submit" size="md" color="blue" disabled={!changed} className="fade-when-disabled">
+              {isEditing !== true ? 'Register' : 'Update'}
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
       {registerMessage}
     </div>
   );

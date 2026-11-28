@@ -1,0 +1,49 @@
+/* Links look as they did with Semantic UI. */
+a {
+  color: var(--mantine-color-anchor);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* The bar across the top: items separated by thin rules, like Semantic's menu. */
+.site-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 13px 16px;
+  font-size: var(--mantine-font-size-md);
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.87);
+  text-decoration: none;
+}
+.site-nav__item:hover {
+  text-decoration: none;
+}
+.site-nav__brand {
+  font-weight: 700;
+  border-right: 1px solid rgba(34, 36, 38, 0.1);
+}
+.site-nav__link {
+  border-left: 1px solid rgba(34, 36, 38, 0.1);
+  cursor: pointer;
+}
+.site-nav__link:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.site-nav__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A disabled primary button stays blue but faded, as Semantic showed it,
+   instead of Mantine's grey. */
+.fade-when-disabled:disabled,
+.fade-when-disabled[data-disabled] {
+  background-color: var(--mantine-color-blue-filled);
+  color: var(--mantine-color-white);
+  opacity: 0.45;
+}

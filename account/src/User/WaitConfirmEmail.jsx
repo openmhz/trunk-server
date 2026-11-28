@@ -1,6 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux'
-import { Container, Header, Button, Message, Icon } from "semantic-ui-react";
+import { Title, Text, Button, Alert } from "@mantine/core";
+import TextContainer from "../App/TextContainer";
+import { IconMail } from "@tabler/icons-react";
+import Notice from "../App/Notice";
 import { useResendConfirmEmail } from "./ResendConfirmEmail";
 
 const WaitConfirmEmail = () => {
@@ -15,38 +18,37 @@ const WaitConfirmEmail = () => {
   };
 
   return (
-    <Container text>
-      <Message icon>
-        <Icon name="envelope outline" />
-        <Message.Content>
-          <Message.Header>Confirm your email address</Message.Header>
-          {confirmEmailSent === false ? (
-            <p>
-              Your account was created{email ? <> for <strong>{email}</strong></> : null}, but
-              we couldn't send the confirmation email. Use Resend below to try again.
-            </p>
-          ) : (
-            <p>
-              We sent an email{email ? <> to <strong>{email}</strong></> : " to the address you gave us"}.
-              <br />
-              Please click on the link in the email to verify the email address.
-            </p>
-          )}
-          <Header as="h3">Didn't get an email?</Header>
-          <p>So, you have waited a bit and haven't gotten anything?</p>
-          <p>...and you checked your spam folder?</p>
-          <p>Well, click below.</p>
+    <TextContainer>
+      <Notice icon={IconMail} title="Confirm your email address">
+        {confirmEmailSent === false ? (
+          <Text>
+            Your account was created{email ? <> for <strong>{email}</strong></> : null}, but
+            we couldn't send the confirmation email. Use Resend below to try again.
+          </Text>
+        ) : (
+          <Text>
+            We sent an email{email ? <> to <strong>{email}</strong></> : " to the address you gave us"}.
+            <br />
+            Please click on the link in the email to verify the email address.
+          </Text>
+        )}
+        <Title order={3}>Didn't get an email?</Title>
+        <Text>So, you have waited a bit and haven't gotten anything?</Text>
+        <Text>...and you checked your spam folder?</Text>
+        <Text>Well, click below.</Text>
+        <div>
           <Button
-            size="large"
-            content="Resend Email Confirmation"
+            size="md"
             onClick={handleSendConfirmEmail}
             loading={sending}
             disabled={sending}
-          />
-          {error && <Message negative>{error}</Message>}
-        </Message.Content>
-      </Message>
-    </Container>
+          >
+            Resend Email Confirmation
+          </Button>
+        </div>
+        {error && <Alert color="red">{error}</Alert>}
+      </Notice>
+    </TextContainer>
   );
 };
 
