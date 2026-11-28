@@ -32,6 +32,12 @@ jobs:
       - name: Test
         run: npm test
 
+      # Catch a broken client build before merge rather than in the image
+      # workflow. CI=false: Create React App treats lint warnings as errors
+      # when CI is set (account builds with Vite and doesn't care).
+      - name: Build the React clients
+        run: CI=false npm run build --workspaces --if-present
+
       - name: Check every REACT_APP_* variable reaches its image build
         run: node scripts/check-build-args.js
 
