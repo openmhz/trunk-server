@@ -2,7 +2,7 @@
 # Dependencies come from the root package-lock.json (npm workspaces).
 
 # ---- build the React client
-FROM node:19-alpine3.16 AS build
+FROM node:22-alpine AS build
 # REACT_APP_* values are compiled into the bundle.
 ARG REACT_APP_BACKEND_SERVER
 ARG REACT_APP_ACCOUNT_SERVER
@@ -25,7 +25,7 @@ COPY frontend/ frontend/
 RUN npm run build --workspace frontend
 
 # ---- run the Express server, which also serves the built client
-FROM node:19-alpine3.16
+FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY backend/package.json backend/
