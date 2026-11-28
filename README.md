@@ -225,9 +225,12 @@ This should build the frontend and open a browser. In order to have all the cook
 - Run every app's tests with `npm test` from the root (they need a MongoDB; see the comments at the top of each test file). GitHub Actions runs them on every pull request.
 - The Node images build with the repo root as their context (`docker build -f backend/Dockerfile .`). The root `.dockerignore` keeps `data/`, `node_modules` and env files out of them.
 
-## Upgrading a "Frontend" server
-
-https://create-react-app.dev/docs/updating-to-new-releases/
+## The React clients (Vite)
+The public frontend, account and admin clients build with [Vite](https://vite.dev). Their shared settings are in `packages/shared/vite.mjs`; each app's `vite.config.mjs` just calls it.
+- `npm start --workspace <app>` runs the dev server on port 3000, and `npm run build --workspace <app>` writes the production build to `<app>/build`.
+- Settings come from `REACT_APP_*` environment variables at build time, as they did with Create React App. The code reads them as `process.env.REACT_APP_*`, and `index.html` can use `%REACT_APP_*%`. Every variable a client uses must also be a build arg in its Dockerfile and in `compose.yaml`; CI checks this (`scripts/check-build-args.js`).
+- The frontend's unit tests run with Vitest (`npm test --workspace frontend`).
+- Vite needs Node 22.12 or newer.
 
 
 ## Managing MongoDB

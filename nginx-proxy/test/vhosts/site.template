@@ -23,6 +23,15 @@ server {
 		proxy_pass http://frontend_app;
 		access_log off;
     }
+	# The frontend's bundles (Vite). Their names include a content hash, so a
+	# new build gets new URLs and these can be cached for a year.
+	location /assets/ {
+		proxy_pass http://frontend_app;
+		access_log off;
+		# Replace the app server's "max-age=0" rather than sending both.
+		proxy_hide_header Cache-Control;
+		add_header Cache-Control "public, max-age=31536000, immutable";
+	}
 
 	location /favicon.ico {
 		proxy_pass http://frontend_app;

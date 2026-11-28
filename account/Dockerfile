@@ -21,6 +21,8 @@ COPY packages/shared/package.json packages/shared/
 # --include=dev: the build tools are devDependencies, and NODE_ENV may be
 # "production" here, which would otherwise skip them.
 RUN npm ci --workspace account --include=dev --no-audit --no-fund
+# The Vite config imports packages/shared/vite.mjs.
+COPY packages/shared/ packages/shared/
 COPY account/ account/
 RUN npm run build --workspace account
 

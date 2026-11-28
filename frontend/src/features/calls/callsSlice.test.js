@@ -101,12 +101,12 @@ describe('getCalls thunk response validation', () => {
   afterEach(() => { global.fetch = origFetch; });
 
   const dispatchWith = async (response) => {
-    global.fetch = jest.fn().mockResolvedValue(response);
+    global.fetch = vi.fn().mockResolvedValue(response);
     const getState = () => ({
       callPlayer: { shortName: 'x', filterType: 0, filterTalkgroups: [] },
       calls: { oldestCallTime: 0, newestCallTime: 0 },
     });
-    return getCalls({})(jest.fn(), getState, undefined);
+    return getCalls({})(vi.fn(), getState, undefined);
   };
 
   it('rejects a 500 instead of throwing in the reducer', async () => {
