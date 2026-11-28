@@ -29,7 +29,7 @@ const Profile = (props) => {
         <Notice title="Ready to share recordings?">
           <Text>Add and manage your radio systems in the admin area.</Text>
           <div>
-            <Button component="a" href={process.env.REACT_APP_ADMIN_SERVER} color="blue">Manage your radio systems</Button>
+            <Button component="a" href={process.env.REACT_APP_ADMIN_SERVER}>Manage your radio systems</Button>
           </div>
         </Notice>
         <Title order={1} pt="md" mb="md">Update Profile</Title>

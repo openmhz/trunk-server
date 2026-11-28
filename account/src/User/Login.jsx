@@ -119,7 +119,7 @@ const Login = (props) => {
         </Grid.Col>
         <Grid.Col span={{ base: 16, sm: 6 }} offset={{ base: 0, sm: 1 }}>
           <Title order={3} mb="md">Need an account?</Title>
-          <Button size="md" fullWidth onClick={() => navigate("/register")}>
+          <Button size="md" variant="outline" fullWidth onClick={() => navigate("/register")}>
             Register
           </Button>
           <Divider my={40} label="OR" labelPosition="center" styles={{ label: { fontSize: "var(--mantine-font-size-md)", fontWeight: 700, color: "rgba(0,0,0,.85)" } }} />

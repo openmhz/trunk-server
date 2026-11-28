@@ -245,7 +245,7 @@ const UserForm = (props) => {
             </SimpleGrid>
           )}
           <Group justify="flex-end">
-            <Button type="submit" size="md" color="blue" disabled={!changed} className="fade-when-disabled">
+            <Button type="submit" size="md" disabled={!changed} className="fade-when-disabled">
               {isEditing !== true ? 'Register' : 'Update'}
             </Button>
           </Group>

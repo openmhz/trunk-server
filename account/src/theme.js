@@ -1,7 +1,7 @@
 // Mantine theme for the account app, set up to look like the Semantic UI
-// pages it replaced: Lato, a 14px body, Semantic's heading sizes, grey
-// buttons unless a page asks for a colour, and bold field labels.
-import { createTheme, rem, Button, InputWrapper } from "@mantine/core";
+// pages it replaced: Lato, a 14px body, Semantic's heading sizes and bold
+// field labels. Buttons are blue (the primary colour) so they look clickable.
+import { createTheme, rem, InputWrapper } from "@mantine/core";
 
 const lato = "Lato, 'Helvetica Neue', Arial, Helvetica, sans-serif";
 
@@ -23,7 +23,6 @@ export const theme = createTheme({
     },
   },
   components: {
-    Button: Button.extend({ defaultProps: { color: "gray.3", autoContrast: true } }),
     InputWrapper: InputWrapper.extend({ styles: { label: { fontWeight: 700, marginBottom: rem(4) } } }),
   },
 });
