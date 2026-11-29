@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import ListTalkgroups from "../Talkgroups/ListTalkgroups";
 import MessageBox from "../Components/Message";
@@ -8,17 +8,10 @@ import { getErrorMessage } from "../Components/helpers";
 import ListGroups from "../Group/ListGroups";
 import GroupModal from "../Group/GroupModal";
 import { useGetSystemsQuery, useGetTalkgroupsQuery, useGetGroupsQuery, useDeleteGroupMutation, useDeleteSystemMutation, useImportTalkgroupsMutation, useSaveGroupOrderMutation } from '../features/api/apiSlice'
-import {
-  Button,
-  Confirm,
-  Message,
-  Header,
-  Container,
-  List,
-  Segment,
-  Tab,
-  Divider
-} from "semantic-ui-react";
+import { Alert, Box, Button, Card, Code, Container, Divider, FileButton, Group, List, Stack, Tabs, Text, Title } from "@mantine/core";
+import { IconDownload, IconUpload } from "@tabler/icons-react";
+import { Notice, TextContainer } from "@openmhz/shared/ui";
+import ConfirmModal from "../Components/ConfirmModal";
 
 const System = () => {
   const { shortName } = useParams();
@@ -39,6 +32,7 @@ const System = () => {
   const [groupVisible, setGroupVisible] = useState(false);
   const [editGroupId, setEditGroupId] = useState(false);
   const [groupOrder, setGroupOrder] = useState([]);
+  const resetUpload = useRef(null);
 
 
   const editGroup = (groupId) => {
@@ -77,10 +71,9 @@ const System = () => {
     await reorderGroupsAPI({ shortName: shortName, order: { groupOrder: JSON.stringify(groupOrder) } });
   }
 
-  const handleUpload = async (event) => {
-    const file = event.target.files[0];
+  const handleUpload = async (file) => {
     // reset so choosing the same file again fires onChange
-    event.target.value = "";
+    if (resetUpload.current) resetUpload.current();
     if (!file) return;
     const formData = new FormData();
     formData.append('file', file)
@@ -127,8 +120,10 @@ const System = () => {
     if (isTalkgroupsSuccess && talkgroupsData.length) {
       groupRender = () => (
         <div>
-          <Button onClick={handleGroupToggle}>Create Group</Button>
-          <Button onClick={saveGroupOrder} > Save Order</Button>
+          <Group gap="xs">
+            <Button onClick={handleGroupToggle}>Create Group</Button>
+            <Button variant="default" onClick={saveGroupOrder}>Save Order</Button>
+          </Group>
           <ListGroups
             groups={groupsData}
             order={groupOrder}
@@ -140,13 +135,11 @@ const System = () => {
       );
     } else {
       groupRender = () => (
-        <Container text>
-          <Message
-            icon="upload"
-            header="Import Talkgroups"
-            content="Before you can create groups of Talkgroups, you need to import some talkgroups."
-          />
-        </Container>
+        <TextContainer>
+          <Notice icon={IconUpload} title="Import Talkgroups">
+            <Text>Before you can create groups of Talkgroups, you need to import some talkgroups.</Text>
+          </Notice>
+        </TextContainer>
       );
     }
 
@@ -168,54 +161,44 @@ const System = () => {
     }
   }
 
+  const field = (title, children) => (
+    <Card.Section withBorder inheritPadding py="md">
+      <Title order={4} mb={4}>{title}</Title>
+      {children}
+    </Card.Section>
+  );
+
   const panes = [
     {
       menuItem: "Overview",
       render: () => (
-        <div>
-          <Container text>
-            <Segment.Group>
-              <Segment>
-                <Header size="small">Location</Header>
-                {location}
-              </Segment>
-              <Segment>
-                <Header size="small">Short Name</Header>
-                {system.shortName}
-              </Segment>
-              <Segment>
-                <Header size="small">Status</Header>
-                <SystemStatus system={system} showLink />
-              </Segment>
-              <Segment>
-                <Header size="small">Description</Header>
-                {system.description}
-              </Segment>
-              {system.status &&
-              <Segment>
-                <Header size="small">Status Message</Header>
-                {system.status}
-              </Segment>
-              }
-              <Segment clearing={true}>
+        <TextContainer>
+          <Card withBorder shadow="xs" padding="md">
+            {field("Location", <Text>{location}</Text>)}
+            {field("Short Name", <Text>{system.shortName}</Text>)}
+            {field("Status", <Box pt={4}><SystemStatus system={system} showLink /></Box>)}
+            {field("Description", <Text>{system.description}</Text>)}
+            {system.status && field("Status Message", <Text>{system.status}</Text>)}
+            <Card.Section inheritPadding py="md">
+              <Group justify="space-between">
                 <Button
-                  color="red"
+                  component={Link}
+                  to={"/update-system/" + system.shortName}
+                  disabled={!isSystemsSuccess}
+                >
+                  Update
+                </Button>
+                <Button
+                  color="red.8"
                   onClick={() => setOpenSystemDeleteConfirm(true)}
                   disabled={!isSystemsSuccess}
-                  content="Delete"
-                  floated="right"
-                />
-                <Button
-                  as={Link}
-                  to={"/update-system/" + system.shortName}
-                  content="Update"
-                  disabled={!isSystemsSuccess}
-                  floated="left"
-                />
-              </Segment>
-            </Segment.Group>
-          </Container>
-        </div>
+                >
+                  Delete
+                </Button>
+              </Group>
+            </Card.Section>
+          </Card>
+        </TextContainer>
       )
     },
     {
@@ -226,75 +209,58 @@ const System = () => {
       menuItem: "Talkgroups",
       render: () => (
         <div>
-          <Container text>
-            <p>
-              <em>
+          <TextContainer>
+            <Stack gap="sm" fs="italic">
+              <Text>
                 The Talkgroup file is a .CSV file that has information about the different talkgroups on the system. Headers are required for the columns, and should be the first
-                line of the file. The columns can be in any order, but the headers must match exactly.<br/>
-                <p>If you export the file from Excel, make sure to use "Comma Separated Values" and NOT "CSV UTF-8" for the File Format.</p>
+                line of the file. The columns can be in any order, but the headers must match exactly.
+              </Text>
+              <Text>If you export the file from Excel, make sure to use "Comma Separated Values" and NOT "CSV UTF-8" for the File Format.</Text>
+              <Text>
                 An example header line is: <br />
-                <code>Decimal,Alpha Tag,Description</code><br/>
-                <p>There can be additional columns so you can use the same Talkgroup CSV file from Trunk Recorder.</p>
-              </em>
-            </p>
-            <p>The columns for the file are:</p>
-            <List ordered celled>
+                <Code fz="md">Decimal,Alpha Tag,Description</Code>
+              </Text>
+              <Text>There can be additional columns so you can use the same Talkgroup CSV file from Trunk Recorder.</Text>
+            </Stack>
+            <Text mt="md" mb="xs">The columns for the file are:</Text>
+            <List type="ordered" spacing="xs">
               <List.Item>
-                <List.Content>
-                  <List.Header>Decimal</List.Header>
-                  <List.Description>The talkgroup number in decimal</List.Description>
-                </List.Content>
+                <Text fw={700}>Decimal</Text>
+                <Text>The talkgroup number in decimal</Text>
               </List.Item>
               <List.Item>
-                <List.Content>
-                  <List.Header>Alpha Tag</List.Header>
-                  <List.Description>
-                    Up to 12 character description of the talkgroup
-                  </List.Description>
-                </List.Content>
+                <Text fw={700}>Alpha Tag</Text>
+                <Text>Up to 12 character description of the talkgroup</Text>
               </List.Item>
               <List.Item>
-                <List.Content>
-                  <List.Header>Description</List.Header>
-                  <List.Description>
-                    The full title for the talkgroup
-                  </List.Description>
-                </List.Content>
+                <Text fw={700}>Description</Text>
+                <Text>The full title for the talkgroup</Text>
               </List.Item>
             </List>
-          </Container>
-          <Divider />
-          <span>
-            <label htmlFor="upload-button" className={"ui icon button" + (isImporting ? " loading disabled" : "")}>
-              <i className="upload icon" />
-              {isImporting ? "Importing..." : "Import Talkgroups"}
-            </label>
-            <input
-              type="file"
-              id="upload-button"
-              style={{
-                display: "none"
-              }}
-              disabled={isImporting}
-              onChange={handleUpload}
-            />
-          </span>
-          <a href={"/talkgroups/" + system.shortName + "/export"}>
-            <Button>
-              <i className="upload icon" />
+          </TextContainer>
+          <Divider my="md" />
+          <Group gap="xs">
+            <FileButton onChange={handleUpload} resetRef={resetUpload} disabled={isImporting}>
+              {(props) => (
+                <Button {...props} leftSection={<IconUpload size={16} />} loading={isImporting}>
+                  {isImporting ? "Importing..." : "Import Talkgroups"}
+                </Button>
+              )}
+            </FileButton>
+            <Button component="a" href={"/talkgroups/" + system.shortName + "/export"} variant="default" leftSection={<IconDownload size={16} />}>
               Export Talkgroups
             </Button>
-          </a>
+          </Group>
           {importError && (
-            <Message color='red'>{getErrorMessage(importError)}</Message>
+            <Alert color="red" mt="md">{getErrorMessage(importError)}</Alert>
           )}
           {importResult && !isImporting && (
-            <Message positive>
+            <Alert color="green" mt="md">
               Imported {importResult.imported} talkgroup{importResult.imported === 1 ? "" : "s"}
               {importResult.duplicates ? ` (${importResult.duplicates} duplicate${importResult.duplicates === 1 ? "" : "s"} skipped)` : ""}.
-            </Message>
+            </Alert>
           )}
-          
+
           <ListTalkgroups talkgroups={talkgroupsData} />
         </div>
       )
@@ -324,28 +290,27 @@ const System = () => {
             title="Delete Failed"
             onClose={() => setOpenMessage(false)}
           />
-          <Confirm
+          <ConfirmModal
             open={openSystemDeleteConfirm}
             header="Are you sure you want to?"
             content={"Delete system - " + system.shortName}
+            confirmColor="red.8"
+            confirmButton="Delete"
             onCancel={handleSystemDeleteCancel}
             onConfirm={handleSystemDeleteConfirm}
           />
-          <Header as="h1">
-            <Header.Content>
-              {system.name}
-            </Header.Content>
-          </Header>
+          <Title order={1} mb="md">{system.name}</Title>
 
-          <Tab
-            menu={{
-              secondary: true,
-              pointing: true
-            }}
-            panes={panes}
-            activeIndex={activeTab}
-            onTabChange={(e, data) => setActiveTab(data.activeIndex)}
-          />
+          <Tabs value={String(activeTab)} onChange={(value) => setActiveTab(Number(value))} keepMounted={false}>
+            <Tabs.List mb="md">
+              {panes.map((pane, i) => (
+                <Tabs.Tab key={i} value={String(i)} fz="md">{pane.menuItem}</Tabs.Tab>
+              ))}
+            </Tabs.List>
+            {panes.map((pane, i) => (
+              <Tabs.Panel key={i} value={String(i)}>{pane.render()}</Tabs.Panel>
+            ))}
+          </Tabs>
         </Container>
       }
     </div>

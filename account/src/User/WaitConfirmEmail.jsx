@@ -1,9 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux'
 import { Title, Text, Button, Alert } from "@mantine/core";
-import TextContainer from "../App/TextContainer";
+import { Notice, TextContainer } from "@openmhz/shared/ui";
 import { IconMail } from "@tabler/icons-react";
-import Notice from "../App/Notice";
 import { useResendConfirmEmail } from "./ResendConfirmEmail";
 
 const WaitConfirmEmail = () => {

@@ -1,12 +1,21 @@
 import React, { useEffect,  useState } from "react";
 import {
+  Paper,
+  Stack,
+  SimpleGrid,
+  Group,
   Divider,
-  Form,
-  Button,
-  Message,
+  TextInput,
+  Textarea,
   Checkbox,
-  Icon
-} from "semantic-ui-react";
+  Radio,
+  Select,
+  Button,
+  Alert,
+  List,
+  Text,
+} from "@mantine/core";
+import { IconBolt, IconMapPinFilled } from "@tabler/icons-react";
 
 // ----------------------------------------------------
 const SystemForm = (props) => {
@@ -186,92 +195,88 @@ const SystemForm = (props) => {
   }
 
 
-  var requestMessage = "";
-  var floatStyle = {
-    overflow: "auto"
-  };
+  var requestMessage = null;
 
   const stateOptions = [
-    { value: "AL", text: "Alabama" },
-    { value: "AK", text: "Alaska" },
-    { value: "AZ", text: "Arizona" },
-    { value: "AR", text: "Arkansas" },
-    { value: "CA", text: "California" },
-    { value: "CO", text: "Colorado" },
-    { value: "CT", text: "Connecticut" },
-    { value: "DE", text: "Delaware" },
-    { value: "DC", text: "District Of Columbia" },
-    { value: "FL", text: "Florida" },
-    { value: "GA", text: "Georgia" },
-    { value: "HI", text: "Hawaii" },
-    { value: "ID", text: "Idaho" },
-    { value: "IL", text: "Illinois" },
-    { value: "IN", text: "Indiana" },
-    { value: "IA", text: "Iowa" },
-    { value: "KS", text: "Kansas" },
-    { value: "KY", text: "Kentucky" },
-    { value: "LA", text: "Louisiana" },
-    { value: "ME", text: "Maine" },
-    { value: "MD", text: "Maryland" },
-    { value: "MA", text: "Massachusetts" },
-    { value: "MI", text: "Michigan" },
-    { value: "MN", text: "Minnesota" },
-    { value: "MS", text: "Mississippi" },
-    { value: "MO", text: "Missouri" },
-    { value: "MT", text: "Montana" },
-    { value: "NE", text: "Nebraska" },
-    { value: "NV", text: "Nevada" },
-    { value: "NH", text: "New Hampshire" },
-    { value: "NJ", text: "New Jersey" },
-    { value: "NM", text: "New Mexico" },
-    { value: "NY", text: "New York" },
-    { value: "NC", text: "North Carolina" },
-    { value: "ND", text: "North Dakota" },
-    { value: "OH", text: "Ohio" },
-    { value: "OK", text: "Oklahoma" },
-    { value: "OR", text: "Oregon" },
-    { value: "PA", text: "Pennsylvania" },
-    { value: "RI", text: "Rhode Island" },
-    { value: "SC", text: "South Carolina" },
-    { value: "SD", text: "South Dakota" },
-    { value: "TN", text: "Tennessee" },
-    { value: "TX", text: "Texas" },
-    { value: "UT", text: "Utah" },
-    { value: "VT", text: "Vermont" },
-    { value: "VA", text: "Virginia" },
-    { value: "WA", text: "Washington" },
-    { value: "WV", text: "West Virginia" },
-    { value: "WI", text: "Wisconsin" },
-    { value: "WY", text: "Wyoming" }
+    { value: "AL", label: "Alabama" },
+    { value: "AK", label: "Alaska" },
+    { value: "AZ", label: "Arizona" },
+    { value: "AR", label: "Arkansas" },
+    { value: "CA", label: "California" },
+    { value: "CO", label: "Colorado" },
+    { value: "CT", label: "Connecticut" },
+    { value: "DE", label: "Delaware" },
+    { value: "DC", label: "District Of Columbia" },
+    { value: "FL", label: "Florida" },
+    { value: "GA", label: "Georgia" },
+    { value: "HI", label: "Hawaii" },
+    { value: "ID", label: "Idaho" },
+    { value: "IL", label: "Illinois" },
+    { value: "IN", label: "Indiana" },
+    { value: "IA", label: "Iowa" },
+    { value: "KS", label: "Kansas" },
+    { value: "KY", label: "Kentucky" },
+    { value: "LA", label: "Louisiana" },
+    { value: "ME", label: "Maine" },
+    { value: "MD", label: "Maryland" },
+    { value: "MA", label: "Massachusetts" },
+    { value: "MI", label: "Michigan" },
+    { value: "MN", label: "Minnesota" },
+    { value: "MS", label: "Mississippi" },
+    { value: "MO", label: "Missouri" },
+    { value: "MT", label: "Montana" },
+    { value: "NE", label: "Nebraska" },
+    { value: "NV", label: "Nevada" },
+    { value: "NH", label: "New Hampshire" },
+    { value: "NJ", label: "New Jersey" },
+    { value: "NM", label: "New Mexico" },
+    { value: "NY", label: "New York" },
+    { value: "NC", label: "North Carolina" },
+    { value: "ND", label: "North Dakota" },
+    { value: "OH", label: "Ohio" },
+    { value: "OK", label: "Oklahoma" },
+    { value: "OR", label: "Oregon" },
+    { value: "PA", label: "Pennsylvania" },
+    { value: "RI", label: "Rhode Island" },
+    { value: "SC", label: "South Carolina" },
+    { value: "SD", label: "South Dakota" },
+    { value: "TN", label: "Tennessee" },
+    { value: "TX", label: "Texas" },
+    { value: "UT", label: "Utah" },
+    { value: "VT", label: "Vermont" },
+    { value: "VA", label: "Virginia" },
+    { value: "WA", label: "Washington" },
+    { value: "WV", label: "West Virginia" },
+    { value: "WI", label: "Wisconsin" },
+    { value: "WY", label: "Wyoming" }
   ];
   if (
     checkInputMessages.length ||
     props.requestMessage.length
   ) {
-    var counter = 0;
     requestMessage = (
-      <Message compact warning icon>
-        <Icon name="lightning" />
-        <Message.Content>
-          <Message.Header>Problems...</Message.Header>
-          <ul>
-            {checkInputMessages.map(function (listValue) {
-              return <li key={`ListItem_${counter++}`}>{listValue}</li>;
-            })}
-            {props.requestMessage.length > 0 && (
-              <li key="req-mess">{props.requestMessage}</li>
-            )}
-          </ul>
-        </Message.Content>
-      </Message>
+      <Alert color="yellow" icon={<IconBolt />} title="Problems..." mt="md">
+        <List size="md">
+          {checkInputMessages.map((listValue) => (
+            <List.Item key={listValue}>{listValue}</List.Item>
+          ))}
+          {props.requestMessage.length > 0 && (
+            <List.Item key="req-mess">{props.requestMessage}</List.Item>
+          )}
+        </List>
+      </Alert>
     );
   }
+  const section = (label, icon) => (
+    <Divider my="xs" labelPosition="center"
+      label={<Group gap={4} fw={700} c="dark" tt="uppercase" fz="md">{icon}{label}</Group>} />
+  );
   return (
     <div>
-      <Form className="raised padding segment" onSubmit={handleSubmit}>
-        <Form.Group widths="equal">
-          <Form.Field>
-            <Form.Input
+      <Paper component="form" withBorder shadow="sm" p="md" onSubmit={handleSubmit} noValidate>
+        <Stack gap="md">
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+            <TextInput
               type="text"
               name="name"
               onChange={e => setName(e.target.value)}
@@ -280,9 +285,7 @@ const SystemForm = (props) => {
               label="System name"
               placeholder="System Name..."
             />
-          </Form.Field>
-          <Form.Field>
-            <Form.Input
+            <TextInput
               type="text"
               name="shortName"
               onChange={e => setShortName(e.target.value)}
@@ -292,150 +295,118 @@ const SystemForm = (props) => {
               label="System Short Name (4-10 characters)"
               placeholder="Short Name..."
             />
-          </Form.Field>
-        </Form.Group>
-        <Divider horizontal />
-        <Form.Field>
-          <Checkbox
-            onChange={handleScreenNameCheckboxChange}
-            checked={showScreenName}
-            label="Display Screen Name in System Listing" />
-        </Form.Field>
-        <Form.Field>
-          <Checkbox
-            onChange={handleAllowContactCheckboxChange}
-            checked={allowContact}
-            label="Allow Users to Contact you via a Web Form. They will not get your email address unless you write them back." />
-        </Form.Field>
-        <Form.Field>
-          <Checkbox
-            onChange={handleTalkgroupCheckboxChange}
-            checked={ignoreUnknownTalkgroup}
-            label="Ignore Unknown Talkgroups" />
-        </Form.Field>
-        <Divider horizontal />
-        <Form.TextArea
-          label="Description"
-          name="description"
-          onChange={e => setDescription(e.target.value)}
-          error={descriptionError}
-          value={description}
-          rows={2}
-          placeholder="Description of system..."
-        />
-        <Divider horizontal> System Status </Divider>
-        <Form.Field>
+          </SimpleGrid>
+          <Stack gap="sm" my="xs">
+            <Checkbox
+              onChange={handleScreenNameCheckboxChange}
+              checked={!!showScreenName}
+              label="Display Screen Name in System Listing" />
+            <Checkbox
+              onChange={handleAllowContactCheckboxChange}
+              checked={!!allowContact}
+              label="Allow Users to Contact you via a Web Form. They will not get your email address unless you write them back." />
+            <Checkbox
+              onChange={handleTalkgroupCheckboxChange}
+              checked={!!ignoreUnknownTalkgroup}
+              label="Ignore Unknown Talkgroups" />
+          </Stack>
+          <Textarea
+            label="Description"
+            name="description"
+            onChange={e => setDescription(e.target.value)}
+            error={descriptionError}
+            value={description}
+            rows={2}
+            placeholder="Description of system..."
+          />
+          {section("System Status")}
           <Checkbox
             onChange={handleShowStatusCheckboxChange}
-            checked={showStatus}
+            checked={!!showStatus}
             label="Show Status Message" />
-        </Form.Field>
-        <Form.TextArea
-          label="Status Message"
-          name="status"
-          onChange={e => setStatus(e.target.value)}
-          error={statusError}
-          value={status}
-          disabled={!showStatus}
-          rows={1}
-          placeholder="System status..."
-        />
-        Only needed if things are not working. Provide notification on maintenance or is you know if some channels are not available.
-        <Divider horizontal><Icon name="marker" />Location</Divider>
-        <Form.Group inline>
-          <label>System Type</label>
-          <Form.Radio
-            label="State"
-            name="systemType"
-            value="state"
-            checked={systemType === "state"}
-            onChange={e => setSystemType("state")}
+          <Textarea
+            label="Status Message"
+            name="status"
+            onChange={e => setStatus(e.target.value)}
+            error={statusError}
+            value={status || ""}
+            disabled={!showStatus}
+            rows={1}
+            placeholder="System status..."
+            description="Only needed if things are not working. Provide notification on maintenance or is you know if some channels are not available."
+            inputWrapperOrder={["label", "input", "description", "error"]}
+            styles={{ description: { fontSize: "var(--mantine-font-size-md)", color: "rgba(0,0,0,.87)", marginTop: 8 } }}
           />
-          <Form.Radio
-            label="County"
+          {section("Location", <IconMapPinFilled size={14} aria-hidden />)}
+          <Radio.Group
             name="systemType"
-            value="county"
-            checked={systemType === "county"}
-            onChange={e => setSystemType("county")}
-          />
-          <Form.Radio
-            label="City"
-            name="systemType"
-            value="city"
-            checked={systemType === "city"}
-            onChange={e => setSystemType("city")}
-          />
-          <Form.Radio
-            label="International"
-            name="systemType"
-            value="international"
-            checked={systemType === "international"}
-            onChange={e => setSystemType("international")}
-          />
-        </Form.Group>
-        <Form.Group widths="equal">
-
-          {systemType === "city" && (
-            <Form.Field>
-              <Form.Input
+            value={systemType}
+            onChange={setSystemType}
+            label="System Type"
+            styles={{ root: { display: "flex", alignItems: "center", gap: 16 }, label: { marginBottom: 0 } }}
+          >
+            <Group gap="md">
+              <Radio value="state" label="State" />
+              <Radio value="county" label="County" />
+              <Radio value="city" label="City" />
+              <Radio value="international" label="International" />
+            </Group>
+          </Radio.Group>
+          <SimpleGrid cols={{ base: 1, sm: systemType === "city" || systemType === "county" ? 2 : 1 }} spacing="md">
+            {systemType === "city" && (
+              <TextInput
                 type="text"
                 name="city"
                 onChange={e => setCity(e.target.value)}
                 error={cityError}
-                value={city}
+                value={city || ""}
                 label="City"
                 placeholder="City..."
               />
-            </Form.Field>
-          )}
-          {systemType === "county" && (
-            <Form.Field>
-              <Form.Input
+            )}
+            {systemType === "county" && (
+              <TextInput
                 type="text"
                 name="county"
                 onChange={e => setCounty(e.target.value)}
                 error={countyError}
-                value={county}
+                value={county || ""}
                 label="County"
                 placeholder="County..."
               />
-            </Form.Field>
-          )}
-          {systemType === "international" ? (
-            <Form.Field>
-              <Form.Input
+            )}
+            {systemType === "international" ? (
+              <TextInput
                 type="text"
                 name="country"
                 onChange={e => setCountry(e.target.value)}
                 error={countryError}
-                value={country}
+                value={country || ""}
                 label="Country"
                 placeholder="Country..."
               />
-            </Form.Field>
-          ) : (
-            <Form.Field>
-              <Form.Dropdown
+            ) : (
+              <Select
                 name="state"
-                onChange={(e, data ) => {setSystemState(data.value); console.log(data.value)}}
+                onChange={(value) => setSystemState(value || "")}
                 error={systemStateError}
-                value={systemState}
-                options={stateOptions}
-                scrolling
+                value={systemState || null}
+                data={stateOptions}
+                searchable
                 label="State"
                 placeholder="Select State..."
+                nothingFoundMessage="No matching state"
+                maxDropdownHeight={280}
               />
-            </Form.Field>
-          )}
-
-        </Form.Group>
-
-        <div style={floatStyle}>
-          <Button type="submit" size="large" floated="right" value="Login">
-            {isEditing !== true ? "Create" : "Update"}
-          </Button>
-        </div>
-      </Form>
+            )}
+          </SimpleGrid>
+          <Group justify="flex-end">
+            <Button type="submit" size="md">
+              {isEditing !== true ? "Create" : "Update"}
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
       {requestMessage}
     </div>
   );

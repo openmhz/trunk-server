@@ -15,14 +15,16 @@
     "passport-local": "1.0.0"
   },
   "devDependencies": {
+    "@fontsource/lato": "^5.3.0",
+    "@mantine/core": "^8.3.18",
+    "@mantine/hooks": "^8.3.18",
     "@reduxjs/toolkit": "^1.9.3",
+    "@tabler/icons-react": "^3.53.0",
     "@vitejs/plugin-react": "^6.3.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-redux": "^8.0.5",
     "react-router-dom": "6.8.2",
-    "semantic-ui-css": "2.5.0",
-    "semantic-ui-react": "2.1.4",
     "vite": "^8.4.0"
   },
   "scripts": {

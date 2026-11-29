@@ -1,10 +1,7 @@
 import React, {   useState } from "react";
 
-import {
-  Container,
-  Header,
-  Divider,
-} from "semantic-ui-react";
+import { Title, Text, Divider, Stack } from "@mantine/core";
+import { TextContainer } from "@openmhz/shared/ui";
 import {  useCreateSystemMutation} from '../features/api/apiSlice'
 import { useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom';
@@ -32,27 +29,26 @@ const CreateSystem = () => {
 
     return (
       <div>
-        <Container text>
-            <Header as="h2">Add your radio system</Header>
-            <p>
+        <TextContainer>
+          <Stack gap="sm">
+            <Title order={2}>Add your radio system</Title>
+            <Text>
               Record your community's radio systems and share them! All it
               takes is a spare computer and a cheap SDR. The software you need,
               along with an explanation of how to set it up, is available{" "}
               <a href={TRUNK_RECORDER_URL} target="_blank" rel="noopener noreferrer">here</a>.
-            </p>
-            <p>
+            </Text>
+            <Text>
               Fill in the details below to create your system. On the next
               page you will get the API key and the settings to paste into
               Trunk Recorder so it can start sharing your recordings.
-            </p>
-        <Divider />
-        <p></p>
-        </Container>
+            </Text>
+          </Stack>
+          <Divider my="md" />
 
-        <Container text>
-          <Header as="h1">Create System</Header>
+          <Title order={1} mb="md">Create System</Title>
           <SystemForm onSubmit={handleSubmit} requestMessage={requestMessage} screenName={screenName}/>
-        </Container>
+        </TextContainer>
       </div>
     );
   

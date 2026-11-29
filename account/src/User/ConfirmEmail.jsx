@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Group, Loader, Text, Button, Alert } from "@mantine/core";
-import TextContainer from "../App/TextContainer";
+import { Notice, TextContainer } from "@openmhz/shared/ui";
 import { IconCheck, IconExclamationMark } from "@tabler/icons-react";
-import Notice from "../App/Notice";
 import { Link, useParams } from "react-router-dom";
 import { confirmEmail } from "../features/user/userSlice";
 import { useDispatch } from 'react-redux'

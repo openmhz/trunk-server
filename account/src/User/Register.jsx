@@ -3,9 +3,8 @@ import { registerUser } from "../features/user/userSlice";
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux'
 import { Title, Text } from "@mantine/core";
-import TextContainer from "../App/TextContainer";
+import { Notice, TextContainer } from "@openmhz/shared/ui";
 import { IconTrophy } from "@tabler/icons-react";
-import Notice from "../App/Notice";
 
 import UserForm from "./UserForm";
 

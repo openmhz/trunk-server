@@ -1,3 +1,5 @@
+/* Site-wide styles for the Mantine clients, on top of @mantine/core/styles.css. */
+
 /* Links look as they did with Semantic UI. */
 a {
   color: var(--mantine-color-anchor);
@@ -18,6 +20,7 @@ a:hover {
   line-height: 1;
   color: rgba(0, 0, 0, 0.87);
   text-decoration: none;
+  white-space: nowrap;
 }
 .site-nav__item:hover {
   text-decoration: none;
@@ -34,6 +37,7 @@ a:hover {
   background: rgba(0, 0, 0, 0.03);
 }
 .site-nav__email {
+  max-width: 40vw;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -46,4 +50,27 @@ a:hover {
   background-color: var(--mantine-color-blue-filled);
   color: var(--mantine-color-white);
   opacity: 0.45;
+}
+
+/* Table headers get the light grey band Semantic's tables had. */
+.mantine-Table-thead {
+  background: var(--mantine-color-gray-0);
+}
+
+/* A card that opens something when clicked. */
+.clickable-card {
+  transition: box-shadow 0.1s, border-color 0.1s;
+}
+.clickable-card:hover,
+.clickable-card:focus-visible {
+  border-color: var(--mantine-color-gray-5);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+/* A disabled icon button just fades, without a grey box (e.g. "move up" on
+   the first row). */
+.mantine-ActionIcon-root:disabled,
+.mantine-ActionIcon-root[data-disabled] {
+  background: transparent;
+  border-color: transparent;
 }

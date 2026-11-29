@@ -1,9 +1,4 @@
-import {
-    Container,
-    Header,
-    Table,
-    Icon
-  } from "semantic-ui-react";
+import { Table } from "@mantine/core";
 
 
   const SystemRow = (props) => {
@@ -15,8 +10,8 @@ import {
     }
 
     if (system) {
-  
-  
+
+
       switch (system.systemType) {
         case "state":
           location = system.state;
@@ -36,13 +31,13 @@ import {
     }
 
     return (
-        <Table.Row key={system.shortName}>
-        <Table.Cell>{system.shortName}</Table.Cell>
-        <Table.Cell>{system.name}</Table.Cell>
-        <Table.Cell>{system.description}</Table.Cell>
-        <Table.Cell>{location}</Table.Cell>
-        <Table.Cell>{lastActive}</Table.Cell>
-     </Table.Row>
+        <Table.Tr>
+        <Table.Td>{system.shortName}</Table.Td>
+        <Table.Td>{system.name}</Table.Td>
+        <Table.Td>{system.description}</Table.Td>
+        <Table.Td>{location}</Table.Td>
+        <Table.Td>{lastActive}</Table.Td>
+     </Table.Tr>
     )
   }
 

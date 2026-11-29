@@ -1,12 +1,6 @@
 import SystemCard from "./SystemCard";
-import {
-  Container,
-  Divider,
-  Header,
-  Card,
-  Icon,
-  Button,
-} from "semantic-ui-react";
+import { Container, Divider, Title, SimpleGrid, Button } from "@mantine/core";
+import { IconPlus } from "@tabler/icons-react";
 import { useGetSystemsQuery, } from '../features/api/apiSlice'
 import { useNavigate } from 'react-router-dom';
 
@@ -20,23 +14,18 @@ const ListSystems = () => {
     systems = data.systems;
   }
 
-//https://stackoverflow.com/questions/36559661/how-can-i-dispatch-from-child-components-in-react-redux
-//https://stackoverflow.com/questions/42597602/react-onclick-pass-event-with-parameter
-
     return (
-      <div>
-        <Container>
-          <Header as="h1">Radio Systems</Header>
-            <Button onClick={(e) => navigate("/create-system")}><Icon name='plus' />Add System</Button>
-            <Divider />
-          <Card.Group itemsPerRow={4}>
+      <Container>
+        <Title order={1} mb="md">Radio Systems</Title>
+        <Button leftSection={<IconPlus size={16} />} onClick={(e) => navigate("/create-system")}>Add System</Button>
+        <Divider my="md" />
+        <SimpleGrid cols={{ base: 1, xs: 2, sm: 3, md: 4 }} spacing="md">
           {systems &&
             systems.map((system) =>
             <SystemCard system={system} key={system.shortName} onClick={(e) => navigate("/system/" + system.shortName)}/>
           )}
-          </Card.Group>
-        </Container>
-      </div>
+        </SimpleGrid>
+      </Container>
     );
 
 }

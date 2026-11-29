@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { Text, Button, Alert } from "@mantine/core";
-import TextContainer from "../App/TextContainer";
+import { Notice, TextContainer } from "@openmhz/shared/ui";
 import { IconMail } from "@tabler/icons-react";
 import { useSelector } from 'react-redux'
-import Notice from "../App/Notice";
 import { useResendConfirmEmail } from "./ResendConfirmEmail";
 
 const SentConfirmEmail = () => {

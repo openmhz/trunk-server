@@ -1,6 +1,7 @@
 import Navigation from "./Navigation"
 import { Routes, Route, Link } from 'react-router-dom';
-import { Container, Header } from 'semantic-ui-react';
+import { Title, Text } from "@mantine/core";
+import { TextContainer } from "@openmhz/shared/ui";
 
 import {AdminRestricted, Restricted} from "./Restricted"
 
@@ -26,7 +27,7 @@ const App = (params) => {
 					<Route path="/all-systems" element={ <AdminRestricted><AllSystems/></AdminRestricted>}  />
 					<Route path="/active-users" element={ <AdminRestricted><ActiveUsers/></AdminRestricted>}  />
 					<Route path="/" element={ <Restricted><ListSystems/></Restricted>} />
-					<Route path="*" element={<Container text><Header as="h2">Page not found</Header><p>That page does not exist. <Link to="/list-systems">Back to your systems</Link></p></Container>} />
+					<Route path="*" element={<TextContainer><Title order={2} mb="sm">Page not found</Title><Text>That page does not exist. <Link to="/list-systems">Back to your systems</Link></Text></TextContainer>} />
 				</Routes>
 			</div>
 		)

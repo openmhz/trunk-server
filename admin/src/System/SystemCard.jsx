@@ -1,9 +1,5 @@
-
-import {
-  Card,
-  Icon,
-  Header
-} from "semantic-ui-react";
+import { Card, Title, Text, Group } from "@mantine/core";
+import { IconMapPinFilled } from "@tabler/icons-react";
 import SystemStatus from "./SystemStatus";
 
 
@@ -34,25 +30,24 @@ const SystemCard = (props) => {
         location = "unknown";
     }
   }
+  // The whole card opens the system; it's a button so the keyboard can reach it.
   return (
-    <Card link onClick={props.onClick}>
-
-      <Card.Content>
-        <Header size='medium'>
-          <Header.Content>
-            {system.name}
-            <Header.Subheader>{system.screenName}</Header.Subheader>
-          </Header.Content>
-        </Header>
-      </Card.Content><Card.Content>
-
-        <Card.Description>{system.description}</Card.Description>
-      </Card.Content>
-      <Card.Content extra>
-        <Icon name='marker' />
-        {location}
-        <div style={{ marginTop: "0.5em" }}><SystemStatus system={system} /></div>
-      </Card.Content>
+    <Card withBorder shadow="xs" padding="md" component="button" type="button" onClick={props.onClick}
+      className="clickable-card" style={{ textAlign: "left", cursor: "pointer", width: "100%", height: "100%" }}>
+      <Card.Section withBorder inheritPadding py="sm">
+        <Title order={3}>{system.name}</Title>
+        {system.screenName && <Text c="dimmed">{system.screenName}</Text>}
+      </Card.Section>
+      <Card.Section withBorder inheritPadding py="sm" style={{ flex: 1 }}>
+        <Text>{system.description}</Text>
+      </Card.Section>
+      <Card.Section inheritPadding py="sm">
+        <Group gap={4} c="dimmed" mb="xs">
+          <IconMapPinFilled size={14} aria-hidden />
+          <Text c="dimmed">{location}</Text>
+        </Group>
+        <SystemStatus system={system} />
+      </Card.Section>
     </Card>
   );
 
