@@ -214,6 +214,15 @@ io.sockets.on('connection', function (client) {
   });
 });
 
+// Memory every 10 minutes, so growth can be told apart: JS heap (heapUsed)
+// means something in our code keeps objects; rss/external/arrayBuffers
+// rising with a flat heap means native memory (Buffers, malloc), not a JS leak.
+const MB = (n) => Math.round(n / 1048576);
+setInterval(() => {
+  const m = process.memoryUsage();
+  console.log(`[backend] memory rss=${MB(m.rss)}MB heapUsed=${MB(m.heapUsed)}MB heapTotal=${MB(m.heapTotal)}MB external=${MB(m.external)}MB arrayBuffers=${MB(m.arrayBuffers)}MB sockets=${clients.size()}`);
+}, 10 * 60 * 1000).unref();
+
 stats.init_stats();
 // This will run at 3am each day.
 // IF you don't set the minute to 0, it will run every minute while it is still 3, so at 3:01, 3:02... etc
