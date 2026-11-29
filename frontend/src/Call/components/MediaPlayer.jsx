@@ -1,192 +1,202 @@
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Badge, Group, HoverCard, UnstyledButton } from "@mantine/core";
 import { IconVolume, IconVolume2, IconPlayerPlayFilled, IconPlayerPauseFilled } from "@tabler/icons-react";
-import ReactAudioPlayer from 'react-audio-player'
-import WavesurferPlayer from '@wavesurfer/react'
-import RegionsPlugin from 'wavesurfer.js/dist/plugins/regions.js';
-
+import WaveSurfer from "wavesurfer.js";
 
 import "./MediaPlayer.css";
 
-
-
+// The bottom player bar: one WaveSurfer for as long as the bar is on the page.
+// Each call (and the silence clip) is loaded into that same instance; nothing
+// is created or destroyed per call, and no plugins are used, so a page left
+// open for hours holds only the call that is playing. The ticks where the
+// radio source changes are drawn here, over the waveform.
 
 const SILENCE_URL = "/silence.m4a";
 
+const WAVE_OPTIONS = {
+  height: 25,
+  barWidth: 3,
+  barGap: 3,
+  barRadius: 6,
+  waveColor: "#E81B39",
+  autoplay: true,
+};
+
+// The source that is talking at `time`: the last one whose start has passed.
+function sourceAt(srcList, time) {
+  let index = 0;
+  for (let i = 1; i < srcList.length; i++) {
+    if (time > srcList[i].pos) index = i;
+  }
+  return index;
+}
+
 const MediaPlayer = (props) => {
-  const call = props.call;
+  const { call, playSilence } = props;
   const [volume, setVolume] = useState(1);
   const [sourceIndex, setSourceIndex] = useState(0);
-  const [wavesurfer, setWavesurfer] = useState(null)
-  const [isPlaying, setIsPlaying] = useState(false)
+  const [isPlaying, setIsPlaying] = useState(false);
   const [playTime, setPlayTime] = useState(0);
-  const playSilence = props.playSilence;
-  const parentHandlePlayPause = props.onPlayPause
+  const [markers, setMarkers] = useState([]); // source changes, as % of the call's length
+
+  const containerRef = useRef(null);
+  const wsRef = useRef(null);
   // The silence clip keeps the page/audio session alive. It is never reported to the
   // parent as "playing", so it can't hold up a new live call.
   const silenceRef = useRef(false);
   const callIdRef = useRef(false);
-  const currentCallKey = call ? call._id : false;
-  callIdRef.current = currentCallKey;
-  // @wavesurfer/react builds a new WaveSurfer for every call (the url is one of
-  // its options), so each one gets its own regions plugin. One plugin shared by
-  // all of them kept every old WaveSurfer, with its decoded audio, alive:
-  // wavesurfer's plugins never empty their subscription list on destroy.
-  const callUrl = call ? call.url : null;
-  const plugins = useMemo(() => [RegionsPlugin.create()], [callUrl]);
-  const regionsPlugin = plugins[0];
-
-
-  useEffect(() => {
-    setSourceIndex(0);
-
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: "Waiting for Call...",
-        album: 'OpenMHz',
-        artwork: [
-          { src: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-          { src: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/android-chrome-192x192.png', sizes: '512x512', type: 'image/png' },
-        ]
-      });
-    }
-
-    if (playSilence > 0 && wavesurfer) {
-      silenceRef.current = true;
-      regionsPlugin.clearRegions();
-      Promise.resolve(wavesurfer.load(SILENCE_URL)).catch(() => {});
-    }
-  }, [playSilence]);
-
-  // a real call replaces whatever silence was playing
-  useEffect(() => {
-    silenceRef.current = false;
-  }, [currentCallKey]);
-
-  useEffect(() => {
-    setSourceIndex(0);
-  }, [call]);
-
-  useEffect(() => {
-    if (wavesurfer) {
-      wavesurfer.setVolume(volume);
-    }
-  }, [volume, wavesurfer]);
-
+  callIdRef.current = call ? call._id : false;
+  // WaveSurfer's handlers are registered once, so they read the latest call and
+  // callbacks from here.
+  const latest = useRef({});
+  latest.current = { call, props };
 
   const reportFailure = (err) => {
     if (silenceRef.current) return; // the silence clip is allowed to fail quietly
-    if (err && err.name === 'AbortError') return; // a newer load replaced this one
+    if (err && err.name === "AbortError") return; // a newer load replaced this one
     console.log("Playback error: " + (err && err.message ? err.message : err));
     setIsPlaying(false);
-    props.onFailed && props.onFailed(err);
-  }
+    const { onFailed } = latest.current.props;
+    onFailed && onFailed(err);
+  };
 
-  const onReady = (ws) => {
-    setWavesurfer(ws)
-    setIsPlaying(false)
-    regionsPlugin.clearRegions();
-    if (silenceRef.current) {
-      Promise.resolve(ws.play()).catch(() => {});
-      return;
-    }
-    // Start the call ourselves so a rejected play() (autoplay blocked, bad media) is visible.
-    // The media element's own 'error' event is forwarded by wavesurfer as its 'error' event.
-    const forCallId = callIdRef.current;
-    try {
-      const played = ws.play();
-      if (played && played.catch) {
-        played.catch((err) => {
-          if (callIdRef.current !== forCallId) return; // stale: another call is loaded now
-          if (err && err.name === 'AbortError') return;
-          if (err && err.name === 'NotAllowedError') {
-            setIsPlaying(false);
-            props.onAutoplayBlocked && props.onAutoplayBlocked();
-          } else {
-            reportFailure(err);
-          }
-        });
+  // Create the one WaveSurfer, and destroy it when the bar leaves the page.
+  useEffect(() => {
+    const ws = WaveSurfer.create({ ...WAVE_OPTIONS, container: containerRef.current });
+    wsRef.current = ws;
+
+    const onReady = () => {
+      setIsPlaying(false);
+      if (silenceRef.current) {
+        setMarkers([]);
+        Promise.resolve(ws.play()).catch(() => {});
+        return;
       }
-    } catch (err) {
-      reportFailure(err);
+      const { call } = latest.current;
+      const duration = ws.getDuration();
+      setMarkers(call && duration > 0
+        ? call.srcList.filter((src) => src.pos >= 0 && src.pos < duration).map((src) => (src.pos / duration) * 100)
+        : []);
+      // Start the call ourselves so a rejected play() (autoplay blocked, bad media) is visible.
+      // The media element's own 'error' event is forwarded by wavesurfer as its 'error' event.
+      const forCallId = callIdRef.current;
+      try {
+        const played = ws.play();
+        if (played && played.catch) {
+          played.catch((err) => {
+            if (callIdRef.current !== forCallId) return; // stale: another call is loaded now
+            if (err && err.name === "AbortError") return;
+            if (err && err.name === "NotAllowedError") {
+              setIsPlaying(false);
+              const { onAutoplayBlocked } = latest.current.props;
+              onAutoplayBlocked && onAutoplayBlocked();
+            } else {
+              reportFailure(err);
+            }
+          });
+        }
+      } catch (err) {
+        reportFailure(err);
+      }
+    };
+
+    const onPlay = () => {
+      if (silenceRef.current) return; // silence doesn't count as playing
+      setIsPlaying(true);
+      latest.current.props.onPlayPause(true);
+    };
+
+    const onPause = () => {
+      if (silenceRef.current) return;
+      setIsPlaying(false);
+      latest.current.props.onPlayPause(false);
+    };
+
+    const onProgress = () => {
+      if (silenceRef.current || !ws.isPlaying()) return;
+      const { call, props } = latest.current;
+      const currentTime = ws.getCurrentTime();
+      props.onProgress && props.onProgress();
+      setIsPlaying(true);
+      if (call) setSourceIndex(sourceAt(call.srcList, currentTime));
+      setPlayTime(Math.floor(currentTime));
+    };
+
+    const unsubscribe = [
+      ws.on("ready", onReady),
+      ws.on("play", onPlay),
+      ws.on("pause", onPause),
+      ws.on("audioprocess", onProgress),
+      ws.on("finish", () => { const { onEnded } = latest.current.props; onEnded && onEnded(); }),
+      ws.on("error", (err) => reportFailure(err)),
+    ];
+    return () => {
+      unsubscribe.forEach((un) => un());
+      ws.destroy();
+      wsRef.current = null;
+    };
+  }, []);
+
+  // Load each new call into the same WaveSurfer.
+  const callUrl = call ? call.url : null;
+  useEffect(() => {
+    silenceRef.current = false; // a real call replaces whatever silence was playing
+    setSourceIndex(0);
+    setPlayTime(0);
+    setMarkers([]);
+    if (callUrl && wsRef.current) {
+      // failures arrive through the 'error' event as well; don't report them twice
+      Promise.resolve(wsRef.current.load(callUrl)).catch(() => {});
     }
-    if (call) {
-      call.srcList.forEach(src => {
-        regionsPlugin.addRegion({
-          start: src.pos,
-          color: "rgba(128, 128, 128, 1.0)",
-          drag: false,
-          resize: false
-        });
+  }, [callUrl, call && call._id]);
+
+  // The call page asks for silence between calls to keep the audio session alive.
+  useEffect(() => {
+    setSourceIndex(0);
+    if ("mediaSession" in navigator) {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: "Waiting for Call...",
+        album: "OpenMHz",
+        artwork: [
+          { src: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+          { src: "/android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
+          { src: "/android-chrome-192x192.png", sizes: "512x512", type: "image/png" },
+        ],
       });
     }
-  }
+    if (playSilence > 0 && wsRef.current) {
+      silenceRef.current = true;
+      setMarkers([]);
+      Promise.resolve(wsRef.current.load(SILENCE_URL)).catch(() => {});
+    }
+  }, [playSilence]);
 
-  const onPlay = () => {
-    if (silenceRef.current) return; // silence doesn't count as playing
-    setIsPlaying(true);
-    parentHandlePlayPause(true);
+  useEffect(() => {
+    if (wsRef.current) wsRef.current.setVolume(volume);
+  }, [volume]);
 
-  }
-
-  const onPause = () => {
-    if (silenceRef.current) return;
-    setIsPlaying(false);
-    parentHandlePlayPause(false);
-  }
   const onPlayPause = () => {
-    if (!wavesurfer) return;
-    if (wavesurfer.isPlaying()) {
-      wavesurfer.pause();
+    const ws = wsRef.current;
+    if (!ws) return;
+    if (ws.isPlaying()) {
+      ws.pause();
     } else {
       // a user tap is the gesture the browser wants; swallow aborts from a racing load
-      Promise.resolve(wavesurfer.play()).catch(() => {});
+      Promise.resolve(ws.play()).catch(() => {});
     }
-  }
+  };
 
-  const updatePlayProgress = () => {
-
-    if (wavesurfer && wavesurfer.isPlaying()) {
-      var totalTime = wavesurfer.getDuration(),
-        currentTime = wavesurfer.getCurrentTime(),
-        remainingTime = totalTime - currentTime;
-
-      if (silenceRef.current) return;
-      props.onProgress && props.onProgress();
-      if (!isPlaying) {
-        setIsPlaying(true);
-      }
-      //console.log("totalTime: " + totalTime + " currentTime: " + currentTime + " remainingTime: " + remainingTime);
-
-
-      // this checks to see if it should display the next Source ID
-      if (call && ((call.srcList.length - 1) >= (sourceIndex + 1)) && (currentTime > call.srcList[sourceIndex + 1].pos)) {
-        setSourceIndex(sourceIndex + 1);
-        console.log("sourceIndex: " + sourceIndex);
-      }
-
-      setPlayTime(Math.floor(currentTime));
-    }
-  }
-
-  let playEnabled = { "disabled": true }
   let sourceId = "-";
   let sourceTag = "";
-
-  if (call) {
-    if (call.srcList.length > sourceIndex) {
-      sourceId = call.srcList[sourceIndex].src;
-      if (call.srcList[sourceIndex].tag !== undefined && call.srcList[sourceIndex].tag !== null && call.srcList[sourceIndex].tag !== "") {
-        sourceTag = call.srcList[sourceIndex].tag;
-      }
+  if (call && call.srcList.length > sourceIndex) {
+    const src = call.srcList[sourceIndex];
+    sourceId = src.src;
+    if (src.tag !== undefined && src.tag !== null && src.tag !== "") {
+      sourceTag = src.tag;
     }
-    playEnabled = {};
   }
 
   return (
-
-
     <div className="mediaplayer-container">
 
       <div className="icon-button-item desktop-only" >
@@ -224,23 +234,12 @@ const MediaPlayer = (props) => {
       </UnstyledButton>
 
       <div className="mediaplayer-item">
-
-        <WavesurferPlayer
-          autoplay={true}
-          height={25}
-          barWidth={3}
-          barGap={3}
-          barRadius={6}
-          waveColor="#E81B39"
-          url={call.url}
-          onReady={onReady}
-          onPlay={onPlay}
-          onPause={onPause}
-          onAudioprocess={updatePlayProgress}
-          onFinish={props.onEnded}
-          onError={(ws, err) => reportFailure(err)}
-          plugins={plugins}
-        />
+        <div className="waveform">
+          <div ref={containerRef} />
+          {markers.map((left, i) => (
+            <span key={i} className="waveform-marker" style={{ left: left + "%" }} aria-hidden />
+          ))}
+        </div>
       </div>
 
       <div className="label-item">
@@ -250,161 +249,13 @@ const MediaPlayer = (props) => {
             Sec
           </Badge>
           <Badge className="player-label desktop-only tag-label" color="#1b1c1d" radius="sm" tt="none" size="md">
-            {sourceTag!== "" ? sourceTag : sourceId}
+            {sourceTag !== "" ? sourceTag : sourceId}
           </Badge>
         </Group>
 
       </div>
     </div>
   )
-  /*
-    const audioRef = React.createRef();
-    const [sourceIndex, setSourceIndex] = useState(0);
-    const [playProgress, setPlayProgress] = useState(0);
-    const [playTime, setPlayTime] = useState(0);
-    const parentHandlePlayPause = props.onPlayPause
-    const playSilence = props.playSilence;
-  
-    const handlePause = () => { setIsPlaying(false); }
-    const handlePlay = () => { setIsPlaying(true); }
-    const playPause = () => {
-      const audio = audioRef.current.audioEl.current;
-      if (isPlaying) {
-        setIsPlaying(false);
-        parentHandlePlayPause(false);
-        audio.pause();
-      } else {
-        setIsPlaying(true);
-        parentHandlePlayPause(true);
-        audio.play();
-      }
-    }
-  
-    const call = props.call;
-  
-    useEffect(() => {
-  
-      const audio = audioRef.current.audioEl.current;
-      const onEnded = props.onEnded;
-      setSourceIndex(0);
-      if (call ) {
-        audio.src = call.url;
-        const playPromise = audio.play();
-  
-        // In browsers that don’t yet support this functionality,
-        // playPromise won’t be defined.
-        if (playPromise !== undefined) {
-          playPromise.then(function () {
-  
-          }).catch(function (error) {
-            console.log("Automatic playback failed: " + error);
-            handlePause();
-            //onEnded();
-            // Show a UI element to let the user manually start playback.
-          });
-        } else {
-          audio.src = false;
-        }
-      }
-    }, [call]);
-  
-    useEffect(() => {
-      const audio = audioRef.current.audioEl.current;
-  
-      setSourceIndex(0);
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: "Waiting for Call...",
-          album: 'OpenMHz',
-          artwork: [
-            { src: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-            { src: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/android-chrome-192x192.png', sizes: '512x512', type: 'image/png' },
-          ]
-        });
-      }
-      audio.src = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAAAwAAAbAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV////////////////////////////////////////////AAAAAExhdmM1OC4xMwAAAAAAAAAAAAAAACQDkAAAAAAAAAGw9wrNaQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
-      const playPromise = audio.play();
-  
-      // In browsers that don’t yet support this functionality,
-      // playPromise won’t be defined.
-      if (playPromise !== undefined) {
-        playPromise.then(function () {
-  
-        }).catch(function (error) {
-          console.log("Automatic playback failed: " + error);
-          // Show a UI element to let the user manually start playback.
-        });
-      } else {
-        audio.src = false;
-      }
-  
-    }, [playSilence]);
-  
-  
-    const updatePlayProgress = () => {
-      const audio = audioRef.current.audioEl.current;
-      const { currentTime, duration } = audio;
-  
-  
-      // this checks to see if it should display the next Source ID
-      if (call && ((call.srcList.length - 1) >= (sourceIndex + 1)) && (currentTime > call.srcList[sourceIndex + 1].pos)) {
-        setSourceIndex(sourceIndex + 1);
-      }
-  
-      // updates the play percentage progress and current playing time
-      setPlayProgress(currentTime / duration * 100);
-      setPlayTime(Math.floor(currentTime));
-  
-  
-    }
-  
-  
-  
-  
-    let playEnabled = { "disabled": true }
-    let sourceId = "-";
-  
-    if (call) {
-      if (call.srcList.length > sourceIndex) {
-        sourceId = call.srcList[sourceIndex].src;
-      }
-      playEnabled = {};
-    }
-    return (
-      <Menu.Menu>
-        <ReactAudioPlayer
-          ref={audioRef}
-          onPause={handlePause}
-          onPlay={handlePlay}
-          listenInterval={100}
-          onListen={updatePlayProgress}
-          onEnded={props.onEnded}
-          autoPlay
-        />
-  
-  
-        <Menu.Item onClick={playPause}  >
-  
-          {
-            isPlaying
-              ? (<Icon name="pause" />)
-              : (<Icon name="play" />)
-          }
-        </Menu.Item>
-        <Menu.Item>
-          <Progress inverted percent={playProgress} />
-          <Label color="black">
-            {playTime}
-            Sec
-          </Label>
-          <Label color="black" className="desktop-only">
-            {sourceId}
-          </Label>
-  
-        </Menu.Item>
-      </Menu.Menu>
-    )*/
 }
 
 export default MediaPlayer;

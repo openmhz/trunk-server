@@ -135,3 +135,17 @@ background-color: #5c5c5c;
         color: white;
       }
 }
+
+/* The waveform, with a tick wherever the radio source changes (drawn here,
+   not by a wavesurfer plugin). */
+.waveform {
+  position: relative;
+}
+.waveform-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgb(128, 128, 128);
+  pointer-events: none; /* clicks still seek the waveform underneath */
+}
