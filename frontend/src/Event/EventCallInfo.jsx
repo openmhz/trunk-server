@@ -1,23 +1,13 @@
-import React, { useState } from "react";
-import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
-import {
-  Header,
-  Divider,
-  List,
-  Segment,
-  Statistic,
-  Icon,
-  Menu,
-  Tab
-} from "semantic-ui-react";
+import React from "react";
+import { Paper } from "@mantine/core";
 import CallInfoPane from "../Call/components/CallInfoPane"
 // ----------------------------------------------------
 function EventCallInfo(props) {
   return (
-    <Segment>
+    <Paper withBorder shadow="xs" p={14}>
         <CallInfoPane call={props.call} />
-    </Segment>
-   
+    </Paper>
+
   );
 }
 

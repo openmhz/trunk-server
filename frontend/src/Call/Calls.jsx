@@ -9,17 +9,8 @@ import { useSelector, useDispatch, useStore } from 'react-redux'
 import { setFilter, setDateFilter } from "../features/callPlayer/callPlayerSlice";
 import { getCalls, addCall, getOlderCalls, getNewerCalls, clearCallsError } from "../features/calls/callsSlice";
 import { useGetGroupsQuery, useGetSystemsQuery, } from '../features/api/apiSlice'
-import {
-  Container,
-  Label,
-  Menu,
-  Icon,
-  Sidebar,
-  Message,
-  Button,
-  Loader,
-  Sticky
-} from "semantic-ui-react";
+import { Alert, Badge, Button, Center, Drawer, Loader, Text, UnstyledButton } from "@mantine/core";
+import { IconMenu2, IconFilterFilled, IconChartLine, IconCalendar, IconMicrophone, IconX } from "@tabler/icons-react";
 import "./CallPlayer.css";
 import queryString from '../query-string';
 import { getSocket, connectSocket } from '../socket';
@@ -451,34 +442,38 @@ function Calls(props) {
       <CalendarModal open={calendarVisible} onClose={handleCalendarClose} archive={archive} key={shortName} />
       <GroupModal shortName={shortName} open={groupVisible} onClose={handleGroupClose} />
 
-      <Sidebar as={Menu} animation='overlay' inverted vertical visible={sidebarOpened}
-        onClick={handlePusherClick} duration={50} width='thin'>
-        <Menu.Item onClick={handlePusherClick} >
-          <span> </span><Icon name="close" inverted={true} link={true} size='small' /></Menu.Item>
-        <Link to="/"><Menu.Item link>Home</Menu.Item></Link>
-        <Link to="/systems"><Menu.Item link>Systems</Menu.Item></Link>
-        <Link to="/events"><Menu.Item link>Events</Menu.Item></Link>
-        <Link to="/about"><Menu.Item link>About</Menu.Item></Link>
-      </Sidebar>
-      <Menu fixed="top">
-        <Menu.Item onClick={handleSidebarToggle}>
-          <Icon name='sidebar' />
-        </Menu.Item>
-        <Menu.Item name='filter-btn' onClick={handleFilterToggle}>
-          <Icon name="filter" />
+      <Drawer opened={sidebarOpened} onClose={() => setSidebarOpened(false)} position="left" size={150}
+        withCloseButton={false} padding={0} lockScroll={false} overlayProps={{ backgroundOpacity: 0 }}
+        transitionProps={{ duration: 50 }} classNames={{ content: "calls-sidebar" }}>
+        <nav onClick={handlePusherClick}>
+          <div className="calls-sidebar__close">
+            <UnstyledButton onClick={handlePusherClick} aria-label="Close menu"><IconX size={11} stroke={3.5} aria-hidden /></UnstyledButton>
+          </div>
+          <Link to="/" className="calls-sidebar__item">Home</Link>
+          <Link to="/systems" className="calls-sidebar__item">Systems</Link>
+          <Link to="/events" className="calls-sidebar__item">Events</Link>
+          <Link to="/about" className="calls-sidebar__item">About</Link>
+        </nav>
+      </Drawer>
+      <div className="calls-menu">
+        <UnstyledButton className="calls-menu__item calls-menu__item--icon" onClick={handleSidebarToggle} aria-label="Menu">
+          <IconMenu2 size={17} stroke={2.5} aria-hidden />
+        </UnstyledButton>
+        <UnstyledButton className="calls-menu__item calls-menu__item--divided" name='filter-btn' onClick={handleFilterToggle} aria-label="Filter">
+          <IconFilterFilled size={15} aria-hidden />
           <span className="desktop-only">Filter</span>
-          <Label horizontal={true} color="grey" className="desktop-only">{filterLabel}</Label>
-        </Menu.Item>
-        <Container className="desktop-only" textAlign='center' style={{ fontSize: '1.5rem', paddingLeft: '1em', paddingTop: '.5em' }}>
+          <Badge className="desktop-only calls-menu__label" color="#767676" radius="sm" tt="none" size="md">{filterLabel}</Badge>
+        </UnstyledButton>
+        <div className="desktop-only calls-menu__title">
           {system && system.name}
-        </Container>
-        <Menu.Menu position="right">
-          <Menu.Item name='atcivity-btn' onClick={handleActivityToggle} active={activityVisible}>
-            <Icon name="line graph" />
+        </div>
+        <div className="calls-menu__right">
+          <UnstyledButton className="calls-menu__item calls-menu__item--right" name='atcivity-btn' onClick={handleActivityToggle} data-active={activityVisible || undefined} aria-pressed={activityVisible} aria-label="Activity">
+            <IconChartLine size={15} stroke={2.5} aria-hidden />
             <span >Activity</span>
-          </Menu.Item>
-          <Menu.Item name='archive-btn' onClick={handleCalendarToggle} active={!live}>
-            <Icon name="calendar" />
+          </UnstyledButton>
+          <UnstyledButton className="calls-menu__item calls-menu__item--right" name='archive-btn' onClick={handleCalendarToggle} data-active={!live || undefined} aria-pressed={!live} aria-label="Archive">
+            <IconCalendar size={15} stroke={2.5} aria-hidden />
             <span className="desktop-only">
               {
                 archiveLabel
@@ -486,23 +481,23 @@ function Calls(props) {
                   : "Archive"
               }
             </span>
-          </Menu.Item>
-          <Menu.Item name='live-btn' onClick={handleLiveToggle} active={live}>
-            <Icon name="unmute" />
+          </UnstyledButton>
+          <UnstyledButton className="calls-menu__item calls-menu__item--right" name='live-btn' onClick={handleLiveToggle} data-active={live || undefined} aria-pressed={live} aria-label="Live">
+            <IconMicrophone size={15} stroke={2.5} aria-hidden />
             <span className="desktop-only">Live</span>
-          </Menu.Item>
-        </Menu.Menu>
-      </Menu>
+          </UnstyledButton>
+        </div>
+      </div>
 
       {callsError && !errorDismissed &&
-        <Message warning onDismiss={() => setErrorDismissed(true)}
-          style={{ position: 'fixed', top: '4em', left: '1em', right: '1em', zIndex: 900 }}>
-          <Message.Header>Couldn't load calls{callsError.source === 'getCalls' ? ' — retrying' : ''}</Message.Header>
-          <p>{callsError.message} <Button size="mini" compact onClick={handleRetry}>Retry</Button></p>
-        </Message>
+        <Alert color="yellow" withCloseButton closeButtonLabel="Dismiss" onClose={() => setErrorDismissed(true)}
+          title={`Couldn't load calls${callsError.source === 'getCalls' ? ' — retrying' : ''}`}
+          style={{ position: 'fixed', top: 56, left: 14, right: 14, zIndex: 900 }}>
+          <Text size="md">{callsError.message} <Button size="compact-xs" variant="default" onClick={handleRetry}>Retry</Button></Text>
+        </Alert>
       }
       {callsLoading && callsData.ids.length === 0 &&
-        <Loader active inline="centered" style={{ marginTop: '8em' }} />
+        <Center mt={112}><Loader color="gray" size={32} /></Center>
       }
       {activityVisible
         ? <Activity navigate={handleActivityNavigate} />

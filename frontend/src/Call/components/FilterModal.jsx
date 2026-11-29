@@ -2,16 +2,8 @@ import React, { useState, useEffect } from "react";
 import { setGroupFilter, setTalkgroupFilter, setAllFilter, setStarredFilter } from "../../features/callPlayer/callPlayerSlice";
 import { useGetGroupsQuery, useGetTalkgroupsQuery } from '../../features/api/apiSlice'
 import { useSelector, useDispatch } from 'react-redux'
-import {
-  Modal,
-  Button,
-  Icon,
-  Tab,
-  Header,
-  Dropdown,
-  Checkbox,
-  Divider
-} from "semantic-ui-react";
+import { Modal, Button, Tabs, Title, Text, Select, MultiSelect, Checkbox, Divider, Group } from "@mantine/core";
+import { IconCheck } from "@tabler/icons-react";
 import "./FilterModal.css";
 
 
@@ -29,9 +21,10 @@ function FilterModal(props) {
   const [activeTab, setActiveTab] = useState(0);
   const dispatch = useDispatch()
 
-  const handleTabChange = (e, data) => setActiveTab(data.activeIndex);
-  const handleGroupChange = (e, { name, value }) => setSelectedGroup(value);
-  const handleTalkgroupChange = (e, { name, value }) => setSelectedTalkgroup(value);
+  const handleTabChange = (value) => setActiveTab(parseInt(value, 10));
+  const handleGroupChange = (value) => setSelectedGroup(value || false);
+  // the options' values are strings; the filter wants the talkgroup numbers
+  const handleTalkgroupChange = (values) => setSelectedTalkgroup(values.map(Number));
   const toggleStarred = () => setFilterStarred(!filterStarred);
   const handleClose = () => props.onClose(false);
   const onClose = props.onClose;
@@ -74,9 +67,8 @@ function FilterModal(props) {
     for (const num in talkgroupsData["talkgroups"]) {
       const talkgroup = talkgroupsData["talkgroups"][num];
       const obj = {
-        key: talkgroup.num,
-        value: talkgroup.num,
-        text: talkgroup.description
+        value: String(talkgroup.num),
+        label: talkgroup.description
       }
       talkgroupList.push(obj);
     }
@@ -87,61 +79,46 @@ function FilterModal(props) {
     for (const num in groupsData) {
       const group = groupsData[num]
       const obj = {
-        key: group._id,
         value: group._id,
-        text: group.groupName
+        label: group.groupName
       }
       groupList.push(obj);
     }
   }
   
-  const panes = [
-    {
-      menuItem: 'All', render: () => {
-        return (
-          <Tab.Pane attached={false}>
-            <Header>All Calls</Header>
-            <p>Display all of the calls.</p>
-          </Tab.Pane>
-        )
-      }
-    },
-    {
-      menuItem: 'Groups', render: () => {
-        return (
-          <Tab.Pane attached={false}>
-            <Dropdown placeholder='Groups' fluid search selection options={groupList} value={selectedGroup} name='selectedGroup' onChange={handleGroupChange} />
-
-          </Tab.Pane>
-        )
-      }
-    },
-    {
-      menuItem: 'Talkgroups', render: () => {
-        return (
-          <Tab.Pane attached={false}>
-            <Dropdown placeholder='Talkgroups' fluid multiple search selection options={talkgroupList} value={selectedTalkgroup} name='selectedTalkgroup' onChange={handleTalkgroupChange} />
-          </Tab.Pane>
-        )
-      }
-    },
-  ]
   return (
 
-    <Modal open={props.open} onClose={handleClose} centered={false} size="tiny">
-      <Modal.Header>Select a Filter</Modal.Header>
-      <Modal.Content >
-        <Modal.Description>
-          <Tab menu={{ pointing: true }} panes={panes} defaultActiveIndex={activeTab} onTabChange={handleTabChange} />
-          <Divider />
-          <Checkbox label='Show only Starred calls' checked={filterStarred} name='filterStarred' onChange={toggleStarred} />
-        </Modal.Description>
-      </Modal.Content>
-      <Modal.Actions>
-        <Button onClick={()=> handleDone(onClose)} >
-          <Icon name='checkmark' /> Done
+    <Modal
+      opened={!!props.open}
+      onClose={handleClose}
+      size="md"
+      title={<Text fw={700} fz="xl">Select a Filter</Text>}
+      closeButtonProps={{ "aria-label": "Close" }}
+    >
+      <Tabs value={String(activeTab)} onChange={handleTabChange}>
+        <Tabs.List>
+          <Tabs.Tab value="0">All</Tabs.Tab>
+          <Tabs.Tab value="1">Groups</Tabs.Tab>
+          <Tabs.Tab value="2">Talkgroups</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="0" pt="md" className="filter-modal__panel">
+          <Title order={4} mb="xs">All Calls</Title>
+          <Text>Display all of the calls.</Text>
+        </Tabs.Panel>
+        <Tabs.Panel value="1" pt="md" className="filter-modal__panel">
+          <Select placeholder="Groups" searchable data={groupList} value={selectedGroup || null} onChange={handleGroupChange} aria-label="Groups" />
+        </Tabs.Panel>
+        <Tabs.Panel value="2" pt="md" className="filter-modal__panel">
+          <MultiSelect placeholder="Talkgroups" searchable data={talkgroupList} value={selectedTalkgroup.map(String)} onChange={handleTalkgroupChange} aria-label="Talkgroups" />
+        </Tabs.Panel>
+      </Tabs>
+      <Divider my="md" />
+      <Checkbox label="Show only Starred calls" checked={filterStarred} name="filterStarred" onChange={toggleStarred} />
+      <Group justify="flex-end" mt="lg">
+        <Button onClick={() => handleDone(onClose)} leftSection={<IconCheck size={16} aria-hidden />}>
+          Done
         </Button>
-      </Modal.Actions>
+      </Group>
     </Modal>
 
   )

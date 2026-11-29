@@ -1,10 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import EventCallItem from "./EventCallItem";
-import {
-  Icon,
-  Table,
-  Ref
-} from "semantic-ui-react";
+import { Table } from "@mantine/core";
 import "../Call/CallPlayer.css";
 
 // ----------------------------------------------------
@@ -25,36 +21,36 @@ const ListEventCalls = (props) => {
 
     return (
 
-        <Table id="calls" unstackable style={{paddingBottom: '75px'}} >
-          <Table.Header >
-            <Table.Row>
-            <Table.HeaderCell> </Table.HeaderCell>
-              <Table.HeaderCell>Len</Table.HeaderCell>
-              <Table.HeaderCell>Talkgroup</Table.HeaderCell>
-              <Table.HeaderCell>Time</Table.HeaderCell>
-              <Table.HeaderCell>System</Table.HeaderCell>
-            </Table.Row>
-          </Table.Header>
-          {props.eventData && 
-          <Table.Body>
-            
+        <Table id="calls" withTableBorder verticalSpacing={11} horizontalSpacing={11} style={{paddingBottom: '75px'}} >
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th> </Table.Th>
+              <Table.Th>Len</Table.Th>
+              <Table.Th>Talkgroup</Table.Th>
+              <Table.Th>Time</Table.Th>
+              <Table.Th>System</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          {props.eventData &&
+          <Table.Tbody>
+
             { props.eventData.calls.map((call, index) => {
               if (call._id === props.activeCallId) {
-                return (<Ref innerRef={activeCallRef} key={call._id} ><EventCallItem activeCall={true}  call={call} key={call._id} onClick={props.playCall} showStar={false}/></Ref>)
+                return <EventCallItem rowRef={activeCallRef} activeCall={true} call={call} key={call._id} onClick={props.playCall} showStar={false}/>
               } else {
                 return <EventCallItem activeCall={false} call={call} key={call._id} onClick={props.playCall} showStar={false}/>
               }
             })
-           
+
           }
 
-          </Table.Body>
+          </Table.Tbody>
         }
         </Table>
-        
+
 
   );
-  
+
 }
 
 export default ListEventCalls;

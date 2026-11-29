@@ -1,8 +1,4 @@
-import {
-
-    List,
-
-} from "semantic-ui-react";
+import { Text } from "@mantine/core";
 
 const StateLinkList = ({ states }) => {
     let stateList = [];
@@ -14,13 +10,9 @@ const StateLinkList = ({ states }) => {
         for (var i = 0; i < keys.length; ++i) {
             const state = keys[i];
             stateList.push((
-
-                <List.Item key={"short-"+state}>
-                    <List.Content>
-                        <List.Header><a href={"#" + state}>{state}</a></List.Header>
-                    </List.Content>
-                </List.Item>
-
+                <Text key={"short-"+state} className="header state-link" fw={700}>
+                    <a href={"#" + state}>{state}</a>
+                </Text>
             ))
         }
     }

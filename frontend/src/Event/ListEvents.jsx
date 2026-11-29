@@ -1,16 +1,8 @@
 import React, { Component } from "react";
 import { Link, useNavigate } from 'react-router-dom'
 
-import {
-  Container,
-  Header,
-  Card,
-  Icon,
-  Menu,
-  Divider,
-  Table,
-  List
-} from "semantic-ui-react";
+import { Container, Title, Divider, Table, Stack } from "@mantine/core";
+import { IconRss } from "@tabler/icons-react";
 import NavBar from "../Common/NavBar"
 import { useGetEventsQuery } from "../features/api/apiSlice";
 
@@ -42,20 +34,24 @@ const ListEvents = (props) => {
     <div>
       <NavBar />
       <Container >
-        <Divider horizontal style={{ paddingTop: "5em", paddingBottom: "2em" }}><Header as="h1">Events<Icon name='rss' /></Header></Divider>
-        <Table basic="very">
-          <Table.Body>
+        <Divider
+          labelPosition="center"
+          style={{ paddingTop: "5em", paddingBottom: "2em" }}
+          label={<Title order={1} style={{ display: "flex", alignItems: "center", gap: 8 }}>Events<IconRss size={32} stroke={3} aria-hidden /></Title>}
+        />
+        <Table verticalSpacing={11} horizontalSpacing={11}>
+          <Table.Tbody>
 
             {isSuccess && events.map((event) =>
-              <Table.Row key={event._id}>
-                <Table.Cell><Link to={"/events/" + event._id}><Header as='h3'>{event.title}</Header></Link></Table.Cell>
-                <Table.Cell><List>{event.shortNames.map( shortName => <List.Item key={shortName}><Link to={"/system/"+shortName}>{shortName}</Link></List.Item>  )}</List></Table.Cell>
-                <Table.Cell>{event.description}</Table.Cell>
-                <Table.Cell>{event.numCalls} Calls</Table.Cell>
-                <Table.Cell>{dateRange(new Date(event.startTime), new Date(event.endTime))}</Table.Cell>
-              </Table.Row>
+              <Table.Tr key={event._id}>
+                <Table.Td><Link to={"/events/" + event._id}><Title order={3}>{event.title}</Title></Link></Table.Td>
+                <Table.Td><Stack gap={0}>{event.shortNames.map( shortName => <div key={shortName}><Link to={"/system/"+shortName}>{shortName}</Link></div>  )}</Stack></Table.Td>
+                <Table.Td>{event.description}</Table.Td>
+                <Table.Td>{event.numCalls} Calls</Table.Td>
+                <Table.Td>{dateRange(new Date(event.startTime), new Date(event.endTime))}</Table.Td>
+              </Table.Tr>
             )}
-          </Table.Body>
+          </Table.Tbody>
         </Table>
       </Container>
     </div>

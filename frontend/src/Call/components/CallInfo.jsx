@@ -3,16 +3,8 @@ import { useDispatch } from 'react-redux'
 import { useCallLink } from "./CallLinks";
 import { useGetGroupsQuery, useGetTalkgroupsQuery } from '../../features/api/apiSlice'
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
-import {
-  Header,
-  Divider,
-  List,
-  Segment,
-  Statistic,
-  Icon,
-  Menu,
-  Tab
-} from "semantic-ui-react";
+import { Tabs } from "@mantine/core";
+import { IconInfoCircle, IconList } from "@tabler/icons-react";
 import PlaylistBuilder from "./PlaylistBuilder"
 import CallInfoPane from "./CallInfoPane"
 import { setBuildingPlaylist } from '../../features/callPlayer/callPlayerSlice';
@@ -44,7 +36,7 @@ function CallInfo(props) {
     }
 
 
-    srcList = currentCall.srcList.map((source, index) => <List.Item key={index}>{source.src}[{source.pos}] {source.tag ? "(" + source.tag + ")" : ""}</List.Item>);
+    srcList = currentCall.srcList.map((source, index) => <span key={index}>{source.src}[{source.pos}] {source.tag ? "(" + source.tag + ")" : ""}</span>);
     callLength = currentCall.len;
     talkgroupNum = currentCall.talkgroupNum;
 
@@ -60,31 +52,23 @@ function CallInfo(props) {
     setActiveTab(data.activeIndex);
   }
 
-  const panes = [
-    {
-      menuItem: { key: 'info', icon: 'info', content: 'Call Info' }, render: () => {
-        return (
-
-            <Tab.Pane attached='bottom'>
-                <CallInfoPane call={props.call} />
-            </Tab.Pane>
-
-        )
-      }
-    },
-    {
-      menuItem: { key: 'list', icon: 'list', content: 'Create Event' }, render: () => {
-        return (
-          <PlaylistBuilder />
-        )
-      }
-    }
-  ]
-
-
   return (
     <div>
-      <Tab menu={{ attached: 'top', fluid: true, widths: 2 }} panes={panes} defaultActiveIndex={activeTab} onTabChange={handleTabChange} />
+      <Tabs unstyled keepMounted={false} value={activeTab == 1 ? 'list' : 'info'}
+        onChange={(value) => handleTabChange(null, { activeIndex: value === 'list' ? 1 : 0 })}>
+        <Tabs.List className="two-item-menu two-item-menu--top">
+          <Tabs.Tab value="info" className="two-item-menu__item" leftSection={<IconInfoCircle size={15} stroke={2.5} aria-hidden />}>Call Info</Tabs.Tab>
+          <Tabs.Tab value="list" className="two-item-menu__item" leftSection={<IconList size={15} stroke={2.5} aria-hidden />}>Create Event</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="info">
+          <div className="call-info-pane">
+            <CallInfoPane call={props.call} />
+          </div>
+        </Tabs.Panel>
+        <Tabs.Panel value="list">
+          <PlaylistBuilder />
+        </Tabs.Panel>
+      </Tabs>
     </div>
   );
 }

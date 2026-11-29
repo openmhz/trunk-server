@@ -4,26 +4,7 @@
 *******************************/
 /* Defaults */
 
-.ui.progress:first-child {
-  width: 150px;
-  margin: 0px;
-}
-/*
-.ui.menu .item {
-  padding-top: 0px;
-  padding-bottom: 0px;
-}*/
-
-/* Needed to fix an error with Semantic UI react
-https://github.com/Semantic-Org/Semantic-UI-React/issues/2558
-https://github.com/Semantic-Org/Semantic-UI-React/issues/2550
-*/
-
-.ui.modal {
-margin-top: 0 !important;
-position: unset;
-}
-
+/* The page body next to the call info (also used by the event pages). */
 .main.container {
 
   width: auto !important;
@@ -35,18 +16,17 @@ position: unset;
 @media only screen and (min-width: 1024px) {
 
     .main.container {
-        margin-left: 3em !important;
+        margin-left: 42px !important;
       margin-right: 387px !important;
     }
 
-    /* Rail Default */
-     .main.container > .right.rail
-    {
-      margin-left: 3em;
-      padding-top: 2em;
-      width: 319px;
+    /* The call info to the right of the list, kept in view while scrolling */
+    .calls-rail {
+      position: fixed;
+      top: 60px;
       right: 20px;
-      left: auto;
+      width: 291px;
+      z-index: 10;
     }
 
 }
@@ -68,11 +48,9 @@ position: unset;
       margin-right: 250px !important;
     }
 
-    /* Rail Default */
-    .main.container > .right.rail
-    {
-      margin-left: 3em;
-      width: 250px;
+    /* The call info sits off-screen at this width, as it did before */
+    .calls-rail {
+      display: none;
     }
 
     #calls {
@@ -102,4 +80,339 @@ position: unset;
     .desktop-only {
         display:none !important;
     }
+}
+
+/*******************************
+     Top bar and side menu
+*******************************/
+
+/* The white bar fixed across the top (Semantic's fixed top menu). */
+.calls-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 101;
+  display: flex;
+  height: 45px;
+  background: #fff;
+  border-bottom: 1px solid rgba(34, 36, 38, 0.15);
+  box-shadow: 0 1px 2px 0 rgba(34, 36, 38, 0.15);
+  font-size: 14px;
+}
+.calls-menu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.87);
+  white-space: nowrap;
+  border-right: 1px solid rgba(34, 36, 38, 0.1);
+}
+.calls-menu__item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.calls-menu__item[data-active] {
+  background: rgba(0, 0, 0, 0.05);
+}
+/* Semantic left a little room after an icon on its own */
+.calls-menu__item--icon {
+  padding-right: 21px;
+}
+.calls-menu__item--right {
+  border-right: 0;
+  border-left: 1px solid rgba(34, 36, 38, 0.1);
+}
+.calls-menu__label {
+  height: auto;
+  min-width: 3em;
+  margin: 0 6px 0 7px;
+  padding: 0.3em 0.786em;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.calls-menu__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-left: 21px;
+  font-size: 21px;
+  white-space: nowrap;
+  overflow: hidden;
+  color: rgba(0, 0, 0, 0.87);
+}
+.calls-menu__right {
+  display: flex;
+  margin-left: auto;
+}
+@media only screen and (max-width: 767px) {
+  .calls-menu {
+    height: 40px;
+  }
+}
+
+/* The dark menu that slides out from the left. */
+.calls-sidebar {
+  --drawer-flex: 0 0 150px;
+  background: #1b1c1d;
+}
+.calls-sidebar__close {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  height: 25px;
+  padding: 9px 16px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.calls-sidebar__close button {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  color: #fff;
+}
+.calls-sidebar__item {
+  display: block;
+  padding: 13px 16px;
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.9);
+}
+a.calls-sidebar__item:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  text-decoration: none;
+}
+
+/* The list of calls (its own block so the table's margin stays inside) */
+.calls-list {
+  display: flow-root;
+}
+
+/* The system status message, kept in view while scrolling. */
+.calls-status {
+  position: sticky;
+  top: 60px;
+  z-index: 10;
+  margin-top: 14px;
+  box-shadow: 0 2px 4px 0 rgba(34, 36, 38, 0.12), 0 2px 10px 0 rgba(34, 36, 38, 0.15);
+}
+
+/* The black player bar fixed to the bottom of the page. */
+.player-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 101;
+  background: #1b1c1d;
+}
+
+/*******************************
+          Call list
+*******************************/
+
+/* Semantic's table look: rounded border, grey header, ruled rows. */
+#calls {
+  margin: 14px 0;
+  border: 1px solid rgba(34, 36, 38, 0.15);
+  border-radius: 4px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.87);
+}
+#calls th {
+  padding: 13px 11px;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.87);
+  border-bottom: 1px solid rgba(34, 36, 38, 0.1);
+}
+#calls thead th:first-child {
+  border-top-left-radius: 4px;
+}
+#calls thead th:last-child {
+  border-top-right-radius: 4px;
+}
+#calls td {
+  padding: 11px;
+  line-height: 1.4285;
+  border-bottom: 0;
+}
+#calls tbody tr + tr td {
+  border-top: 1px solid rgba(34, 36, 38, 0.1);
+}
+#calls tbody tr {
+  border-bottom: 0;
+}
+/* The call that is playing */
+#calls tr.call-row--active td {
+  background: #fcfff5;
+  color: #2c662d;
+}
+/* An emergency call */
+#calls tr.call-row--emergency td {
+  background: #fff6f6;
+  color: #9f3a38;
+}
+.call-star {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+.call-star__count {
+  position: absolute;
+  top: -10px;
+  left: 100%;
+  margin-left: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 9px;
+}
+
+/* The events being built (Create Event tab) */
+.playlist-table {
+  font-size: 14px;
+}
+.playlist-table td {
+  padding: 11px;
+}
+.playlist-table td:first-child {
+  padding-left: 0;
+}
+.playlist-table td:last-child {
+  padding-right: 0;
+}
+
+/*******************************
+          Call info
+*******************************/
+
+/* Two equal items in a bordered bar (the Call Info / Create Event tabs, and
+   Clear / Submit under the event being built). */
+.two-item-menu {
+  display: flex;
+  background: #fff;
+  border: 1px solid rgba(34, 36, 38, 0.15);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px 0 rgba(34, 36, 38, 0.15);
+}
+.two-item-menu--top {
+  border-radius: 4px 4px 0 0;
+  box-shadow: none;
+}
+.two-item-menu__item {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  margin: 0;
+  padding: 13px 16px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.87);
+}
+.two-item-menu__item + .two-item-menu__item {
+  border-left: 1px solid rgba(34, 36, 38, 0.1);
+}
+.two-item-menu__item:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.two-item-menu--top .two-item-menu__item:first-child {
+  border-radius: 4px 0 0 0;
+}
+.two-item-menu__item > span {
+  display: flex;
+  align-items: center;
+}
+.two-item-menu__item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.two-item-menu__item[data-active],
+.two-item-menu__item[aria-selected="true"] {
+  background: rgba(0, 0, 0, 0.05);
+}
+/* The box under the tabs */
+.call-info-pane {
+  padding: 14px;
+  background: #fff;
+  border: 1px solid rgba(34, 36, 38, 0.15);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 1px 2px 0 rgba(34, 36, 38, 0.15);
+  font-size: 14px;
+}
+
+/* The pane itself (also shown on the event pages) */
+.call-info__sources {
+  min-height: 20px;
+  margin: 14px 0 20px;
+  color: rgba(0, 0, 0, 0.4);
+}
+.call-info__sources span + span::before {
+  content: "\2022";
+  padding: 0 0.5em 0 1em;
+  color: rgba(0, 0, 0, 0.87);
+}
+.call-info__stats {
+  display: flex;
+  gap: 21px;
+  margin: 32px 0 26px;
+}
+.call-info__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.call-info__stat-label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.87);
+}
+.call-info__stat-value {
+  margin-top: 2px;
+  font-size: 42px;
+  line-height: 1;
+  color: #1b1c1d;
+}
+.call-info__list > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  line-height: 16px;
+}
+.call-info__list > div + div {
+  border-top: 1px solid rgba(34, 36, 38, 0.15);
+}
+.call-info__links {
+  display: flex;
+  margin-top: 17px;
+}
+.call-info__links a {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 5px;
+  padding: 11px 13px;
+  border-radius: 4px;
+  color: rgba(0, 0, 0, 0.87);
+}
+.call-info__links a:hover {
+  background: rgba(0, 0, 0, 0.05);
+  text-decoration: none;
 }

@@ -1,7 +1,4 @@
-import {
-    Card,
-    Header
-} from "semantic-ui-react";
+import { SimpleGrid, Title } from "@mantine/core";
 import { useNavigate } from 'react-router-dom'
 import SystemCard from "./SystemCard";
 
@@ -18,14 +15,14 @@ const SystemsByState = ({ states, onContactClick }) => {
         for (var i = 0; i < keys.length; ++i) {
             const state = keys[i];
 
-            systemsByState.push((<Header key={"header-" +state} as="h2" id={state}>{state}</Header>))
+            systemsByState.push((<Title key={"header-" +state} order={2} className="header systems-heading" id={state}>{state}</Title>))
             systemsByState.push((
-                <Card.Group  key={"group-" +state} itemsPerRow={4} stackable={true}>
+                <SimpleGrid key={"group-" +state} cols={{ base: 1, sm: 4 }} spacing="md">
                     {states[state] &&
                         states[state].map((system) => {
                             return <SystemCard system={system} key={system.shortName} onClick={(e) => navigate("/system/" + system.shortName)} onContactClick={onContactClick} />
                         })}
-                </Card.Group>
+                </SimpleGrid>
             ))
         }
     }

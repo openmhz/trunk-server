@@ -1,9 +1,6 @@
-import React, { useState } from "react";
-import {
-  Table,
-  Icon,
-  Label
-} from "semantic-ui-react";
+import React from "react";
+import { Table } from "@mantine/core";
+import { IconPlayerPlayFilled } from "@tabler/icons-react";
 
 import { useGetTalkgroupsQuery } from '../features/api/apiSlice'
 
@@ -16,22 +13,10 @@ const EventCallItem = (props) => {
 
   const time = new Date(call.time);
 
-
-
-  let rowSelected = {};
-
-
-
-
-
-
+  // the playing call gets Semantic's light green "positive" row
+  let rowStyle = { cursor: "pointer" };
   if (activeCall) {
-    rowSelected = {
-      positive: true,
-      color: "blue",
-      key: "blue",
-      inverted: "true"
-    }
+    rowStyle = { ...rowStyle, background: "#fcfff5", color: "#2c662d" };
   }
   let talkgroup;
   if ((typeof talkgroupsData == 'undefined') || (typeof talkgroupsData.talkgroups[call.talkgroupNum] == 'undefined')) {
@@ -48,20 +33,20 @@ const EventCallItem = (props) => {
 
   let playStatus = (<></>)
   if (activeCall) {
-    playStatus = (<Icon name="play"  size='small' color="green"/>)
-    
+    playStatus = (<IconPlayerPlayFilled size={12} color="#21ba45" aria-hidden />)
+
   } else {
     playStatus = (<div style={cirlceStyle}/>)
-  } 
+  }
 
   return (
-    <Table.Row  onClick={(e) => props.onClick({ call: call }, e)} {...rowSelected}>
-      <Table.Cell>{playStatus}</Table.Cell>
-      <Table.Cell>  {call.len} </Table.Cell>
-      <Table.Cell> {talkgroup} </Table.Cell>
-      <Table.Cell> {time.toLocaleTimeString()} </Table.Cell>
-      <Table.Cell> {call.shortName}</Table.Cell>
-    </Table.Row>
+    <Table.Tr ref={props.rowRef} onClick={(e) => props.onClick({ call: call }, e)} style={rowStyle}>
+      <Table.Td>{playStatus}</Table.Td>
+      <Table.Td>  {call.len} </Table.Td>
+      <Table.Td> {talkgroup} </Table.Td>
+      <Table.Td> {time.toLocaleTimeString()} </Table.Td>
+      <Table.Td> {call.shortName}</Table.Td>
+    </Table.Tr>
   );
 }
 

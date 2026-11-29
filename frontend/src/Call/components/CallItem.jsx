@@ -1,11 +1,6 @@
 import React, { useState } from "react";
-import {
-  Table,
-  Icon,
-  Label,
-  FormField,
-  Checkbox
-} from "semantic-ui-react";
+import { Badge, Checkbox, Table } from "@mantine/core";
+import { IconStar, IconStarFilled, IconPlayerPlayFilled, IconAlertTriangle } from "@tabler/icons-react";
 
 
 import { addStar, removeStar } from "../../features/calls/callsSlice";
@@ -46,7 +41,7 @@ const CallItem = ({ callId, activeCall, talkgroups, onClick }) => {
     }
   }
 
-  let rowSelected = {};
+  let rowSelected = "";
   let starButton;
 
   const onDragStart = (event) => {
@@ -55,7 +50,6 @@ const CallItem = ({ callId, activeCall, talkgroups, onClick }) => {
   }
 
   const handlePlaylist = (e) => {
-    e.preventDefault();
     e.stopPropagation();
     if (inPlaylist) {
       dispatch(removeFromPlaylist(call));
@@ -65,36 +59,27 @@ const CallItem = ({ callId, activeCall, talkgroups, onClick }) => {
   }
 
   if (!call.star && starVisible) {
-    starButton = <Icon name='star outline' />
+    starButton = <IconStar size={15} stroke={2.25} aria-hidden style={{ verticalAlign: "middle" }} />
   }
 
   if (call.star) {
-    starButton = <Icon name='star' color={starredByMe ? 'yellow' : undefined} />
+    starButton = <IconStarFilled size={15} color={starredByMe ? '#fbbd08' : undefined} aria-hidden style={{ verticalAlign: "middle" }} />
   } else if (starredByMe) {
-    starButton = <Icon name='star' color='yellow' />
+    starButton = <IconStarFilled size={15} color='#fbbd08' aria-hidden style={{ verticalAlign: "middle" }} />
   }
   if (call.star && call.star > 1) {
-    starButton = (<Icon.Group >
-      <Icon link={!starredByMe} name='star' color={starredByMe ? 'yellow' : undefined} />
-      <Label circular color='red' size='mini' floating>
+    starButton = (<span className="call-star">
+      <IconStarFilled size={15} color={starredByMe ? '#fbbd08' : undefined} aria-hidden />
+      <Badge className="call-star__count" circle color='red.8' size='xs'>
         {call.star}
-      </Label>
-    </Icon.Group>)
+      </Badge>
+    </span>)
   }
 
   if (activeCall) {
-    rowSelected = {
-      positive: true,
-      color: "blue",
-      inverted: "true"
-    }
+    rowSelected = "call-row--active";
   } else if (call.emergency) {
-    rowSelected = {
-      positive: true,
-      error: true,
-      color: "red",
-      inverted: "true"
-    }
+    rowSelected = "call-row--emergency";
   }
   let talkgroup;
   if (!talkgroups || !talkgroups.talkgroups || (typeof talkgroups.talkgroups[call.talkgroupNum] === 'undefined')) {
@@ -105,24 +90,24 @@ const CallItem = ({ callId, activeCall, talkgroups, onClick }) => {
 
   let playStatus = (<></>)
   if (activeCall) {
-    playStatus = (<Icon name="play" size='small' color="green" />)
+    playStatus = (<IconPlayerPlayFilled size={12} color="#21ba45" aria-hidden style={{ verticalAlign: "middle" }} />)
   } else if (call.failed) {
-    playStatus = (<Icon name="warning sign" size='small' color="orange" title="This call could not be played" />)
+    playStatus = (<span title="This call could not be played"><IconAlertTriangle size={12} stroke={2.5} color="#f2711c" aria-label="This call could not be played" style={{ verticalAlign: "middle" }} /></span>)
   } else if (!call.played) {
     playStatus = (<div style={circleStyle} />)
   }
 
   return (
-    <Table.Row draggable="true" onClick={(e) => onClick({ call: call }, e)} {...rowSelected} onDragStart={onDragStart} data-callid={call._id}>
-      <Table.Cell>{playStatus}</Table.Cell>
-      <Table.Cell>{call.len}</Table.Cell>
-      <Table.Cell>{talkgroup}</Table.Cell>
-      <Table.Cell>{`${time.toLocaleTimeString()} ${time.toLocaleDateString() !== new Date().toLocaleDateString() ? time.getMonth() + 1 + '/' + time.getDate() : ''}`}</Table.Cell>
-      <Table.Cell onMouseEnter={() => setStarVisible(true)} onMouseLeave={() => setStarVisible(false)} onClick={handleStarClicked}>{starButton}</Table.Cell>
-      {buildingPlaylist && <Table.Cell>    <FormField>
-        <Checkbox checked={inPlaylist} onChange={handlePlaylist} />
-      </FormField></Table.Cell>}
-    </Table.Row>
+    <Table.Tr draggable="true" onClick={(e) => onClick({ call: call }, e)} className={rowSelected || undefined} onDragStart={onDragStart} data-callid={call._id}>
+      <Table.Td>{playStatus}</Table.Td>
+      <Table.Td>{call.len}</Table.Td>
+      <Table.Td>{talkgroup}</Table.Td>
+      <Table.Td>{`${time.toLocaleTimeString()} ${time.toLocaleDateString() !== new Date().toLocaleDateString() ? time.getMonth() + 1 + '/' + time.getDate() : ''}`}</Table.Td>
+      <Table.Td onMouseEnter={() => setStarVisible(true)} onMouseLeave={() => setStarVisible(false)} onClick={handleStarClicked} aria-label="Star">{starButton}</Table.Td>
+      {buildingPlaylist && <Table.Td>
+        <Checkbox checked={inPlaylist} onChange={handlePlaylist} onClick={(e) => e.stopPropagation()} aria-label="Add to event" />
+      </Table.Td>}
+    </Table.Tr>
   );
 }
 

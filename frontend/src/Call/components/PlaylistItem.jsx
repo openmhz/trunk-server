@@ -1,9 +1,6 @@
 import React, { useState } from "react";
-import {
-  Table,
-  Icon,
-  Label
-} from "semantic-ui-react";
+import { Table } from "@mantine/core";
+import { IconX } from "@tabler/icons-react";
 
 
 
@@ -29,9 +26,9 @@ const PlaylistItem = (props) => {
 
 
   if (removeVisible) {
-    removeButton = <Icon name='delete' color="red"/>
+    removeButton = <IconX size={15} stroke={3} color="#db2828" aria-hidden style={{ verticalAlign: "middle" }} />
   } else {
-    removeButton = <Icon name='delete' color="grey"/>
+    removeButton = <IconX size={15} stroke={3} color="#767676" aria-hidden style={{ verticalAlign: "middle" }} />
   }
 
 
@@ -39,12 +36,12 @@ const PlaylistItem = (props) => {
   const time = new Date(call.time);
   const callTime = time.toLocaleTimeString();
   return (
-    <Table.Row key={index} >
-      <Table.Cell>{call.len} </Table.Cell>
-      <Table.Cell>{tgAlpha}</Table.Cell>
-      <Table.Cell>{callTime}</Table.Cell>
-      <Table.Cell onMouseEnter={() => setRemoveVisible(true)} onMouseLeave={() => setRemoveVisible(false)} onClick={handleRemoveClicked}>{removeButton}</Table.Cell>
-    </Table.Row>
+    <Table.Tr key={index} >
+      <Table.Td>{call.len} </Table.Td>
+      <Table.Td>{tgAlpha}</Table.Td>
+      <Table.Td>{callTime}</Table.Td>
+      <Table.Td onMouseEnter={() => setRemoveVisible(true)} onMouseLeave={() => setRemoveVisible(false)} onClick={handleRemoveClicked} aria-label="Remove">{removeButton}</Table.Td>
+    </Table.Tr>
 
 
   );

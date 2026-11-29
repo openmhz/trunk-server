@@ -4,7 +4,6 @@ import { Routes ,Route, useLocation } from 'react-router-dom';
 import ErrorBoundary from "./Common/ErrorBoundary";
 import { usePageTracking } from "./tracking";
 
-import 'semantic-ui-css/semantic.min.css'
 
 // Main
 import Main from "./Main/Main"

@@ -1,17 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import {
-  Menu,
-  Icon,
-  Progress,
-  Label,
-  Grid,
-  GridRow,
-  Header,
-  Popup,
-  GridColumn,
-  LabelGroup,
-  Button
-} from "semantic-ui-react";
+import { Badge, Group, HoverCard, UnstyledButton } from "@mantine/core";
+import { IconVolume, IconVolume2, IconPlayerPlayFilled, IconPlayerPauseFilled } from "@tabler/icons-react";
 import ReactAudioPlayer from 'react-audio-player'
 import WavesurferPlayer from '@wavesurfer/react'
 import RegionsPlugin from 'wavesurfer.js/dist/plugins/regions.js';
@@ -196,30 +185,38 @@ const MediaPlayer = (props) => {
     <div className="mediaplayer-container">
 
       <div className="icon-button-item desktop-only" >
-        <Popup trigger={<Icon name='volume off' />} hoverable position='top center'>
-          <Icon name='volume down' className="volume-icon" />
-          <input
-            className="volume-slider"
-            type="range"
-            min={0}
-            max={1}
-            step={0.02}
-            value={volume}
-            onChange={event => {
-              setVolume(event.target.valueAsNumber)
-            }}
-          />
-          <Icon name='volume up' className="volume-icon" />
-        </Popup>
+        <HoverCard position="top" withArrow shadow="md" openDelay={50} closeDelay={150}>
+          <HoverCard.Target>
+            <UnstyledButton className="volume-button" aria-label="Volume"><IconVolume size={15} stroke={2.5} aria-hidden /></UnstyledButton>
+          </HoverCard.Target>
+          <HoverCard.Dropdown>
+            <Group gap={0} wrap="nowrap">
+              <IconVolume2 size={15} stroke={2.5} className="volume-icon" aria-hidden />
+              <input
+                className="volume-slider"
+                type="range"
+                min={0}
+                max={1}
+                step={0.02}
+                value={volume}
+                aria-label="Volume"
+                onChange={event => {
+                  setVolume(event.target.valueAsNumber)
+                }}
+              />
+              <IconVolume size={15} stroke={2.5} className="volume-icon" aria-hidden />
+            </Group>
+          </HoverCard.Dropdown>
+        </HoverCard>
       </div>
 
-      <div className="icon-button-item" onClick={onPlayPause}>
+      <UnstyledButton className="icon-button-item" onClick={onPlayPause} aria-label={isPlaying ? "Pause" : "Play"}>
         {
           isPlaying
-            ? (<Icon name="pause" />)
-            : (<Icon name="play" />)
+            ? (<IconPlayerPauseFilled size={18} aria-hidden />)
+            : (<IconPlayerPlayFilled size={18} aria-hidden />)
         }
-      </div>
+      </UnstyledButton>
 
       <div className="mediaplayer-item">
 
@@ -242,15 +239,15 @@ const MediaPlayer = (props) => {
       </div>
 
       <div className="label-item">
-        <LabelGroup size="small" >
-          <Label color="black">
+        <Group gap={5} justify="center" wrap="nowrap">
+          <Badge className="player-label" color="#1b1c1d" radius="sm" tt="none" size="md">
             {playTime}
             Sec
-          </Label>
-          <Label color="black" className="desktop-only tag-label">
+          </Badge>
+          <Badge className="player-label desktop-only tag-label" color="#1b1c1d" radius="sm" tt="none" size="md">
             {sourceTag!== "" ? sourceTag : sourceId}
-          </Label>
-        </LabelGroup>
+          </Badge>
+        </Group>
 
       </div>
     </div>
