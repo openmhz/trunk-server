@@ -1,10 +1,8 @@
 import React, {  useState } from "react";
 import { getErrorMessage } from "../Components/helpers";
 import SystemForm from "./SystemForm";
-import {
-  Container,
-  Header
-} from "semantic-ui-react";
+import { Title } from "@mantine/core";
+import { TextContainer } from "@openmhz/shared/ui";
 import { useUpdateSystemMutation, useGetSystemsQuery, } from '../features/api/apiSlice'
 import { useSelector } from 'react-redux'
 import { useNavigate, useParams } from 'react-router-dom';
@@ -37,10 +35,10 @@ const UpdateSystem = (props) => {
 
 
   return (
-    <Container text>
-      <Header as="h1">Update System</Header>
+    <TextContainer>
+      <Title order={1} mb="md">Update System</Title>
       <SystemForm onSubmit={handleSystemSubmit} system={system} isEditing={true} requestMessage={requestMessage} screenName={screenName} />
-    </Container>
+    </TextContainer>
   )
 
 }

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { acceptTerms, logoutUser } from "../features/user/userSlice";
 import { goToNextLocation } from "./nextLocation";
 import { Paper, Button, Alert, TypographyStylesProvider } from "@mantine/core";
-import TextContainer from "../App/TextContainer";
+import { TextContainer } from "@openmhz/shared/ui";
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate, useSearchParams } from 'react-router-dom';
 

@@ -4,12 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from "react-router-dom";
 import { MantineProvider } from "@mantine/core";
 import setupStore from './redux-router/configureStore'
-import "@fontsource/lato/400.css";
-import "@fontsource/lato/400-italic.css";
-import "@fontsource/lato/700.css";
-import "@mantine/core/styles.css";
-import "./App/App.css";
-import { theme } from "./theme";
+import "@openmhz/shared/ui/styles.js";
+import { theme } from "@openmhz/shared/ui";
 import App from "./App/App"
 
 

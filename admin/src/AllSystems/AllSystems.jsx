@@ -1,9 +1,5 @@
-import {
-  Container,
-  Header,
-  Table,
-  Icon
-} from "semantic-ui-react";
+import { Container, Title, Table, Group, Box } from "@mantine/core";
+import { IconUserFilled } from "@tabler/icons-react";
 import { useGetAllSystemsQuery, } from '../features/api/apiSlice'
 import SystemRow from "./SystemRow";
 
@@ -12,50 +8,42 @@ import SystemRow from "./SystemRow";
 const AllSystems = () => {
   const { data: users, isSuccess } = useGetAllSystemsQuery();
 
-
-//https://stackoverflow.com/questions/36559661/how-can-i-dispatch-from-child-components-in-react-redux
-//https://stackoverflow.com/questions/42597602/react-onclick-pass-event-with-parameter
-
     return (
-      <div>
-        <Container>
-          <Header as="h1">Radio Systems</Header>
+      <Container>
+        <Title order={1} mb="md">Radio Systems</Title>
 
-
-          {users &&
-            users.map((user) =>
-
-            <Container key={user.email}>
-                <Header as='h2'>
-                  <Icon name='user' />
-                  <Header.Content>
-                      {user.firstName} {user.lastName}
-                    <Header.Subheader><a href={`mailto:${user.email}`}>{user.email}</a></Header.Subheader>
-                  </Header.Content>
-                </Header>
-              <Table celled selectable>
-            <Table.Header>
-              <Table.Row>
-                <Table.HeaderCell>ShortName</Table.HeaderCell>
-                <Table.HeaderCell>Name</Table.HeaderCell>
-                <Table.HeaderCell>Description</Table.HeaderCell>
-                <Table.HeaderCell>Location</Table.HeaderCell>
-                <Table.HeaderCell>Last Active</Table.HeaderCell>
-
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {user.systems &&
-                user.systems.map((system) =>
-                <SystemRow key={system.shortName} system={system}/>
-            )}
-              </Table.Body>
+        {users &&
+          users.map((user) =>
+          <Box key={user.email} mb="xl">
+            <Group gap="sm" wrap="nowrap" mb="sm">
+              <IconUserFilled size={36} aria-hidden />
+              <div>
+                <Title order={2}>{user.firstName} {user.lastName}</Title>
+                <a href={`mailto:${user.email}`}>{user.email}</a>
+              </div>
+            </Group>
+            <Table.ScrollContainer minWidth={700}>
+              <Table withTableBorder withColumnBorders highlightOnHover verticalSpacing="sm">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>ShortName</Table.Th>
+                    <Table.Th>Name</Table.Th>
+                    <Table.Th>Description</Table.Th>
+                    <Table.Th>Location</Table.Th>
+                    <Table.Th>Last Active</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {user.systems &&
+                    user.systems.map((system) =>
+                    <SystemRow key={system.shortName} system={system}/>
+                  )}
+                </Table.Tbody>
               </Table>
-             </Container>
-          )}
-
-        </Container>
-      </div>
+            </Table.ScrollContainer>
+          </Box>
+        )}
+      </Container>
     );
 
 }

@@ -3,7 +3,7 @@ import Navigation from "./Navigation"
 import { Routes, Route, Link } from 'react-router-dom';
 
 import { Title, Text } from "@mantine/core";
-import TextContainer from "./TextContainer";
+import { TextContainer } from "@openmhz/shared/ui";
 import Restricted from "./Restricted"
 
 import Login from "../User/Login"

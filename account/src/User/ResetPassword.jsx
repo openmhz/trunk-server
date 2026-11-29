@@ -3,7 +3,7 @@ import { resetPassword } from "../features/user/userSlice";
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux'
 import { Paper, SimpleGrid, Stack, PasswordInput, Button, Text, Alert } from "@mantine/core";
-import TextContainer from "../App/TextContainer";
+import { TextContainer } from "@openmhz/shared/ui";
 
 const ResetPassword = (props) => {
   const dispatch = useDispatch();

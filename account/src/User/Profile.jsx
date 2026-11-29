@@ -2,8 +2,7 @@ import  { useState, } from "react";
 import { useSelector, useDispatch } from 'react-redux'
 import UserForm from "./UserForm";
 import { Title, Text, Button } from "@mantine/core";
-import TextContainer from "../App/TextContainer";
-import Notice from "../App/Notice";
+import { Notice, TextContainer } from "@openmhz/shared/ui";
 import { updateProfile } from "../features/user/userSlice";
 
 const Profile = (props) => {

@@ -16,8 +16,8 @@ import {
   Button,
   Divider,
 } from "@mantine/core";
+import { Notice } from "@openmhz/shared/ui";
 import { IconUser, IconLock, IconInfoCircle, IconLemon } from "@tabler/icons-react";
-import Notice from "../App/Notice";
 
 
 const Login = (props) => {
