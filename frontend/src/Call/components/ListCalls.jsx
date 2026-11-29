@@ -1,10 +1,8 @@
 import React, { useLayoutEffect } from "react";
 import { useParams } from 'react-router-dom';
 import CallItem from "./CallItem";
-import {
-  Icon,
-  Table
-} from "semantic-ui-react";
+import { Table } from "@mantine/core";
+import { IconStarFilled, IconList } from "@tabler/icons-react";
 import "../CallPlayer.css";
 import { useGetTalkgroupsQuery } from '../../features/api/apiSlice'
 import { useSelector } from 'react-redux'
@@ -33,25 +31,25 @@ const ListCalls = (props) => {
   const callsData = props.callsData;
   return (
 
-    <Table id="calls" unstackable  >
-      <Table.Header >
-        <Table.Row>
-          <Table.HeaderCell> </Table.HeaderCell>
-          <Table.HeaderCell>Len</Table.HeaderCell>
-          <Table.HeaderCell>Talkgroup</Table.HeaderCell>
-          <Table.HeaderCell>Time</Table.HeaderCell>
-          <Table.HeaderCell><Icon name='star' /></Table.HeaderCell>
-          {buildingPlaylist && <Table.HeaderCell><Icon name='list ul' /></Table.HeaderCell>}
-        </Table.Row>
-      </Table.Header>
+    <Table id="calls">
+      <Table.Thead >
+        <Table.Tr>
+          <Table.Th> </Table.Th>
+          <Table.Th>Len</Table.Th>
+          <Table.Th>Talkgroup</Table.Th>
+          <Table.Th>Time</Table.Th>
+          <Table.Th><IconStarFilled size={15} aria-label="Starred" style={{ verticalAlign: "middle" }} /></Table.Th>
+          {buildingPlaylist && <Table.Th><IconList size={15} stroke={2.5} aria-label="In event" style={{ verticalAlign: "middle" }} /></Table.Th>}
+        </Table.Tr>
+      </Table.Thead>
       {callsData &&
-        <Table.Body>
+        <Table.Tbody>
           {
             callsData.ids.map((callId) => (
               <CallItem key={callId} callId={callId} activeCall={callId === activeCallId} talkgroups={talkgroupsData} onClick={props.playCall} />
             ))
           }
-        </Table.Body>
+        </Table.Tbody>
       }
     </Table>
 

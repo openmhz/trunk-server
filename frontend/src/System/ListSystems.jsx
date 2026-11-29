@@ -2,19 +2,8 @@ import { Component, useRef, useState } from "react";
 import { Link, useNavigate } from 'react-router-dom'
 import ContactModal from "./ContactModal";
 import { useSelector, useDispatch } from 'react-redux'
-import {
-  Container,
-  Header,
-  Card,
-  Icon,
-  Menu,
-  Divider,
-  List,
-  Segment,
-  Sticky,
-  Rail,
-  Grid
-} from "semantic-ui-react";
+import { Container, Divider, Title, Group, Paper, Stack, Box, Text } from "@mantine/core";
+import { IconRss } from "@tabler/icons-react";
 import NavBar from "../Common/NavBar"
 import { selectAllSystems, selectActiveSystems, } from "../features/systems/systemsSlice";
 import { useGetSystemsQuery, } from '../features/api/apiSlice'
@@ -65,32 +54,27 @@ const ListSystems = (props) => {
     <div ref={contextRef}>
       <NavBar />
       <ContactModal system={contactSystem} open={contactVisible} onClose={()=> setContactVisible(false)}/>
-      <Container >
-        <Divider horizontal style={{ paddingTop: "5em", paddingBottom: "2em" }}><Header as="h1">Radio Systems<Icon name='rss' /></Header></Divider>
-        <Grid centered columns={2}>
-          <Grid.Column width="15">
-            <List horizontal>
+      <Container>
+        <Divider labelPosition="center" pt="5em" pb="2em" className="about-divider"
+          label={<Title order={1} className="header" fw={400}>Radio Systems<IconRss size={28} style={{ marginLeft: 4 }} aria-hidden /></Title>} />
+        <div className="systems-layout">
+          <div className="systems-main">
+            <Group gap="sm" mb="md">
               {stateList}
-              <List.Item>
-                <List.Content>
-                  <List.Header><a href="#international">International</a></List.Header>
-                </List.Content>
-              </List.Item>
-            </List>
+              <Text className="header state-link" fw={700}><a href="#international">International</a></Text>
+            </Group>
             {trending}
             {systemsByState}
             {international}
-          </Grid.Column>
-          <Grid.Column width="1" only='computer'>
-            <Sticky offset={60} context={contextRef}>
-              <Segment>
-                <List >
-                  {stateList}
-                </List>
-              </Segment>
-            </Sticky>
-          </Grid.Column>
-        </Grid>
+          </div>
+          <Box visibleFrom="md" className="systems-side">
+            <Paper withBorder shadow="xs" p="sm" className="systems-side__box">
+              <Stack gap={6}>
+                {stateList}
+              </Stack>
+            </Paper>
+          </Box>
+        </div>
       </Container>
     </div>
   );

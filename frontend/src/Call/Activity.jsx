@@ -4,11 +4,7 @@ import {  useParams } from 'react-router-dom';
 
 import { useGetStatsQuery,useGetTalkgroupsQuery } from '../features/api/apiSlice'
 import ActivityChart from "./BetterActivityChart";
-import {
-    Container,
-    Header
-
-} from "semantic-ui-react";
+import { Container, Title } from "@mantine/core";
 import "./CallPlayer.css";
 
 
@@ -39,7 +35,7 @@ function Activity(props) {
 
     return (
         <Container style={{  marginTop: "65px"}}>
-            <Header as="h2">Talkgroup Activity</Header>
+            <Title order={2} mb={14}>Talkgroup Activity</Title>
             {
                 talkgroupStats.map( chart => {
                    return chart

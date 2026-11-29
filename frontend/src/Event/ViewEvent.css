@@ -1,0 +1,45 @@
+/* The page bar across the top, with the menu button and the event title. */
+.event-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid rgba(34, 36, 38, 0.15);
+  box-shadow: 0 1px 2px 0 rgba(34, 36, 38, 0.15);
+}
+.event-topbar__toggle {
+  display: flex;
+  align-items: center;
+  padding: 13px 18px;
+  border-right: 1px solid rgba(34, 36, 38, 0.1);
+  align-self: stretch;
+}
+.event-topbar__toggle:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.event-topbar__title {
+  font-size: 1.5rem;
+  padding: 0.5em 0 0.4em 0.5em;
+}
+
+/* The menu that slides in from the left (Semantic's inverted overlay sidebar). */
+.event-drawer {
+  background: #1b1c1d !important;
+}
+.event-drawer__item {
+  display: block;
+  padding: 13px 16px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1rem;
+  text-decoration: none;
+  background: transparent;
+}
+.event-drawer__item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  text-decoration: none;
+}

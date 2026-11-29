@@ -1,13 +1,6 @@
-import React, { Component, useState } from "react";
-import {
-  Card,
-  Icon,
-  Label,
-  Grid,
-  Segment,
-  Popup,
-  Button
-} from "semantic-ui-react";
+import React from "react";
+import { Card, Badge, Group, Stack, Text, Tooltip, Button, Box } from "@mantine/core";
+import { IconHeadphones, IconFileMusic, IconCalendarX, IconUser, IconMail, IconInfoCircle } from "@tabler/icons-react";
 
 
 function SystemCard(props) {
@@ -31,7 +24,7 @@ function SystemCard(props) {
 
   const handleContactClick = (event) => {
     event.stopPropagation();
-    onContactClick(system);
+    if (onContactClick) onContactClick(system);
   }
 
   const onCardClick = (event) => {
@@ -62,28 +55,17 @@ function SystemCard(props) {
 
   if (system.active) {
     status = (
-      <Grid >
-        <Grid.Row>
-          <Grid.Column width="8">
-            {clientCount && <div><Icon name='headphones' />{clientCount}</div>}
-          </Grid.Column>
-          <Grid.Column width="8" textAlign='right'>
-            {callAvg && <div><Icon name='file audio outline' />{callAvg}</div>}
-          </Grid.Column>
-        </Grid.Row>
-      </Grid>
+      <Group justify="space-between" wrap="nowrap" gap="xs">
+        <div>{clientCount && <Group gap={4} wrap="nowrap"><IconHeadphones size={16} aria-hidden />{clientCount}</Group>}</div>
+        <div>{callAvg && <Group gap={4} wrap="nowrap"><IconFileMusic size={16} aria-hidden />{callAvg}</Group>}</div>
+      </Group>
     )
   } else {
     const lastActive = new Date(system.lastActive);
     status = (
-      <Grid >
-        <Grid.Row>
-          <Grid.Column>
-            <Icon name="calendar times outline" /> Last Active {lastActive.toLocaleDateString()}
-          </Grid.Column>
-        </Grid.Row>
-      </Grid>
-
+      <Group gap={6} wrap="nowrap">
+        <IconCalendarX size={16} aria-hidden /> <span>Last Active {lastActive.toLocaleDateString()}</span>
+      </Group>
     )
   }
 
@@ -106,36 +88,32 @@ function SystemCard(props) {
     }
   }
   return (
-    <Card link onClick={onCardClick} raised={true} centered={true} >
-      <Card.Content>
-        <Card.Header >{system.name}</Card.Header>
-        <Card.Meta>{location} </Card.Meta>
-        <Card.Description>
-          <Grid >
-            <Grid.Row>
-              <Grid.Column >
-                {system.screenName && <Label size="mini"><Icon name='user' /> {system.screenName}</Label>}
-                {system.allowContact && <Label size="mini" onClick={handleContactClick}><Icon name='mail' />Message</Label>}
-              </Grid.Column>
-            </Grid.Row>
-            <Grid.Row>
-              <Grid.Column>
-                {description}
-              </Grid.Column>
-            </Grid.Row>
-            {statusMessage &&
-              <Grid.Row>
-                <Grid.Column>
-                <Popup content={system.status} trigger={<Button icon labelPosition='left' size='mini'><Icon name="info"/>{statusMessage}</Button>} />
-                </Grid.Column>
-              </Grid.Row>
-            }
-          </Grid>
-        </Card.Description>
-      </Card.Content>
-      <Card.Content extra>
+    <Card withBorder shadow="sm" padding={0} className="clickable-card system-card" onClick={onCardClick}
+      tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) onCardClick(e); }}
+      style={{ cursor: "pointer" }}>
+      <Stack gap={8} p={14}>
+        <div>
+          <Text className="header" fz={17} fw={700} lh={1.28}>{system.name}</Text>
+          <Text fz={14} c="dimmed">{location} </Text>
+        </div>
+        {(system.screenName || system.allowContact) && (
+          <Group gap={4}>
+            {system.screenName && <Badge variant="light" color="gray" tt="none" radius="sm" size="sm" fw={700} leftSection={<IconUser size={10} aria-hidden />}>{system.screenName}</Badge>}
+            {system.allowContact && <Badge component="button" type="button" variant="light" color="gray" tt="none" radius="sm" size="sm" fw={700} style={{ cursor: "pointer" }} onClick={handleContactClick} leftSection={<IconMail size={10} aria-hidden />}>Message</Badge>}
+          </Group>
+        )}
+        <Text fz={14} mt={8}>{description}</Text>
+        {statusMessage &&
+          <div>
+            <Tooltip label={system.status} multiline maw={300} withArrow>
+              <Button variant="default" size="compact-xs" leftSection={<IconInfoCircle size={14} aria-hidden />}>{statusMessage}</Button>
+            </Tooltip>
+          </div>
+        }
+      </Stack>
+      <Box px={14} py={10} fz={14} c="dimmed" style={{ borderTop: "1px solid rgba(34,36,38,.1)" }}>
         {status}
-      </Card.Content>
+      </Box>
     </Card>
   );
 }

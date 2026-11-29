@@ -10,23 +10,8 @@ import { playedCall, failedCall } from "../features/calls/callsSlice";
 import { setCurrentCallId } from "../features/callPlayer/callPlayerSlice";
 import { nextAfterFailure, getNextPlayableId, isPlaybackStalled } from "./playback";
 import { useInView } from 'react-intersection-observer';
-import {
-  Container,
-  Rail,
-  Sticky,
-  Menu,
-  Icon,
-  Sidebar,
-  Message,
-  MessageHeader,
-  Button,
-  ButtonContent,
-  Checkbox,
-  GridColumn, Grid,
-  GridRow,
-  Form
-} from "semantic-ui-react";
-import "./CallPlayer.css";
+import { Alert, Container, Group, UnstyledButton } from "@mantine/core";
+import { IconCornerRightUp, IconDownload, IconAt, IconPlayerPlayFilled } from "@tabler/icons-react";
 import queryString from '../query-string';
 import { useCallLink } from "./components/CallLinks";
 import "./CallPlayer.css";
@@ -250,47 +235,43 @@ function CallPlayer(props) {
   }
   return (
     <div ref={positionRef}>
-      <Container className="main" >
+      <Container className="main container" px={0}>
         {statusVisible &&
-          <Sticky offset={60} context={positionRef}>
-            <Message floating onDismiss={handleStatusDismiss} warning> <MessageHeader>System Status</MessageHeader>{system.status}</Message>
-          </Sticky>
+          <div className="calls-status">
+            <Alert color="yellow" withCloseButton closeButtonLabel="Dismiss" onClose={handleStatusDismiss} title="System Status">{system.status}</Alert>
+          </div>
         }
-        <Sidebar.Pushable>
-          <Sidebar.Pusher style={{ minHeight: '100vh' }} >
-            <div ref={loadNewerRef} />
-            <ListCalls callsData={callsData} activeCallId={currentCallId} talkgroups={talkgroupsData ? talkgroupsData.talkgroups : false} playCall={playCall} />
-            <div ref={loadOlderRef} style={{ height: 50 }} />
-          </Sidebar.Pusher>
-        </Sidebar.Pushable>
-        <Rail position='right' className="desktop-only"  >
-          <Sticky offset={60} context={positionRef}>
-            <CallInfo call={currentCall} />
-          </Sticky>
-        </Rail>
+        <div className="calls-list" style={{ minHeight: '100vh' }} >
+          <div ref={loadNewerRef} />
+          <ListCalls callsData={callsData} activeCallId={currentCallId} talkgroups={talkgroupsData ? talkgroupsData.talkgroups : false} playCall={playCall} />
+          <div ref={loadOlderRef} style={{ height: 50 }} />
+        </div>
+        <div className="calls-rail desktop-only">
+          <CallInfo call={currentCall} />
+        </div>
       </Container>
 
       {needsTap &&
-        <div style={{ position: 'fixed', bottom: '4.5em', left: 0, right: 0, textAlign: 'center', zIndex: 1000, pointerEvents: 'none' }}>
-          <Message compact info style={{ display: 'inline-block', margin: 0 }}>
-            <Icon name="play" /> Tap play to start listening
-          </Message>
+        <div style={{ position: 'fixed', bottom: 63, left: 0, right: 0, textAlign: 'center', zIndex: 1000, pointerEvents: 'none' }}>
+          <Alert color="blue" display="inline-block" py={10} px={21}>
+            <Group gap={6} wrap="nowrap"><IconPlayerPlayFilled size={14} aria-hidden /> Tap play to start listening</Group>
+          </Alert>
         </div>
       }
-      <Menu fixed="bottom" inverted vertical fluid>
+      <div className="player-bar">
         <div className="item-container">
-          <div className={autoplayClassName} onClick={() => handleAutoPlay(autoPlay)}><Icon name="level up" /><span className="desktop-only">Autoplay</span></div>
+          <UnstyledButton className={autoplayClassName} onClick={() => handleAutoPlay(autoPlay)} aria-label="Autoplay" aria-pressed={autoPlay}><IconCornerRightUp size={16} stroke={2.5} aria-hidden /><span className="desktop-only">Autoplay</span></UnstyledButton>
           <div className="mediaplayer">
             <MediaPlayer call={currentCall} playSilence={silenceCount} onEnded={callEnded} onPlayPause={handlePlayPause} onFailed={handleCallFailed} onAutoplayBlocked={handleAutoplayBlocked} onProgress={handleProgress} />
           </div>
           <div className="link-item desktop-only" >
-            <a href={callDownload}><Icon name="download" />Download</a>
+            <a href={callDownload}><IconDownload size={16} stroke={2.5} aria-hidden />Download</a>
           </div>
           <div className="link-item desktop-only">
-            <a href={callLink}><Icon name="at" />Link</a>
+            <a href={callLink}><IconAt size={16} stroke={2.5} aria-hidden />Link</a>
           </div>
         </div>
-      </Menu>
+      </div>
     </div>
   );
 }

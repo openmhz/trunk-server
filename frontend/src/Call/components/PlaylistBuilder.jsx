@@ -1,23 +1,9 @@
 import { useSelector, useDispatch } from 'react-redux'
 import { Link, useParams } from 'react-router-dom';
 import React, { useState } from "react";
-import {
-  Header,
-  Divider,
-  List,
-  ListItem,
-  Segment,
-  Statistic,
-  Icon,
-  Menu,
-  Tab,
-  Table,
-  Modal,
-  Button,
-  Image,
-  Form,
-  Message
-} from "semantic-ui-react";
+import { Alert, Button, Group, Modal, Stack, Table, Text, TextInput, Textarea, Title } from "@mantine/core";
+import { IconTarget, IconX, IconCloudUpload, IconCheck, IconAlertTriangle } from "@tabler/icons-react";
+import { Notice } from "@openmhz/shared/ui";
 import { useAddNewEventMutation, useGetTalkgroupsQuery } from '../../features/api/apiSlice'
 import { setPlaylist, addToPlaylist, removeFromPlaylist } from '../../features/callPlayer/callPlayerSlice';
 import PlaylistItem from "./PlaylistItem"
@@ -34,8 +20,8 @@ function PlaylistBuilder(props) {
   const [submitMessage, setSubmitMessage] = useState(false);
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
-  const handleTitleChange = (e, { name, value }) => setTitle(value);
-  const handleDescriptionChange = (e, { name, value }) => setDescription(value);
+  const handleTitleChange = (e) => setTitle(e.currentTarget.value);
+  const handleDescriptionChange = (e) => setDescription(e.currentTarget.value);
   const playlist = useSelector((state) => state.callPlayer.playlist);
 
   const dispatch = useDispatch();
@@ -120,87 +106,85 @@ function PlaylistBuilder(props) {
     }
   }
 
-  let content = (<Header as="h3" icon textAlign='center' style={{ paddingTop: "3em" }}><Icon name='target' />Drag Calls Here</Header>)
+  let content = (<Stack align="center" gap={7} pt={42}><IconTarget size={54} stroke={2} aria-hidden /><Title order={3}>Drag Calls Here</Title></Stack>)
   if (playlist.length > 0) {
-    content = (<Table basic="very">
-      <Table.Body>
+    content = (<Table className="playlist-table">
+      <Table.Tbody>
         {listItems}
-      </Table.Body>
+      </Table.Tbody>
     </Table>)
   }
 
   return (
     <>
-      <Modal open={successModalOpen}
+      <Modal opened={successModalOpen}
         onClose={() => setSuccessModalOpen(false)}
-        size='tiny'
+        size='md'
+        title={<Text fw={700} fz="xl">Event Successfully Created</Text>}
+        closeButtonProps={{ "aria-label": "Close" }}
       >
-        <Modal.Header>Event Successfully Created</Modal.Header>
-        <Modal.Content>Your Event is here: <p><Link to={eventPath}>{eventUrl}</Link></p></Modal.Content>
-        <Modal.Actions>
-
+        <Stack gap="sm">
+          <Text>Your Event is here: </Text>
+          <Text><Link to={eventPath}>{eventUrl}</Link></Text>
+        </Stack>
+        <Group justify="flex-end" mt="lg">
           <Button
-            content="Done"
-            labelPosition='right'
-            icon='checkmark'
+            color="green.7"
+            rightSection={<IconCheck size={16} aria-hidden />}
             onClick={() => setSuccessModalOpen(false)}
-            positive
-          />
-        </Modal.Actions>
+          >
+            Done
+          </Button>
+        </Group>
       </Modal>
       <Modal
         onClose={() => setOpen(false)}
-        onOpen={() => setOpen(true)}
-        open={open}
+        opened={open}
+        size="xl"
+        title={<Text fw={700} fz="xl">Submit an Event</Text>}
+        closeButtonProps={{ "aria-label": "Close" }}
       >
-        <Modal.Header>Submit an Event</Modal.Header>
-        <Modal.Content>
-
-          <Modal.Description>
-            <Message icon>
-              <Icon name='warning sign' />
-              <Message.Content>The Events feature is a work in progress! Things may break, change, or get deleted. Contact me with ideas or problems: support@openmhz.com</Message.Content>
-            </Message>
-            <Header>Event</Header>
-            <Form>
-
-              <Form.Input
-                name="title"
-                value={title}
-                label="Title"
-                onChange={handleTitleChange}
-              />
-              <Form.TextArea
-                name="description"
-                value={description}
-                label="Description"
-                placeholder='Please describe the event'
-                onChange={handleDescriptionChange}
-              />
-            </Form>
-            {submitMessage && <Message error>{submitMessage}</Message>}
-          </Modal.Description>
-        </Modal.Content>
-        <Modal.Actions>
-          <Button color='black' onClick={() => setOpen(false)}>
+        <Notice icon={IconAlertTriangle}>
+          <Text>The Events feature is a work in progress! Things may break, change, or get deleted. Contact me with ideas or problems: support@openmhz.com</Text>
+        </Notice>
+        <Title order={3} mb="sm">Event</Title>
+        <Stack gap="md">
+          <TextInput
+            name="title"
+            value={title}
+            label="Title"
+            onChange={handleTitleChange}
+          />
+          <Textarea
+            name="description"
+            value={description}
+            label="Description"
+            placeholder='Please describe the event'
+            rows={6}
+            onChange={handleDescriptionChange}
+          />
+        </Stack>
+        {submitMessage && <Alert color="red" mt="md">{submitMessage}</Alert>}
+        <Group justify="flex-end" mt="lg">
+          <Button color='dark.7' onClick={() => setOpen(false)}>
             Nope
           </Button>
           <Button
-            content="Submit"
-            labelPosition='right'
-            icon='checkmark'
+            color="green.7"
+            rightSection={<IconCheck size={16} aria-hidden />}
             onClick={handleSubmit}
-            positive
-          />
-        </Modal.Actions>
+          >
+            Submit
+          </Button>
+        </Group>
       </Modal>
-      <Tab.Pane attached='bottom' onDragOver={onDragOver} onDrop={onDrop} style={{ overflowY: "auto", height: 300 }}>
+      <div className="call-info-pane" onDragOver={onDragOver} onDrop={onDrop} style={{ overflowY: "auto", height: 300 }}>
         {content}
-      </Tab.Pane>
-      <Menu fluid widths={2}>
-        <Menu.Item name="clear" onClick={() => dispatch(setPlaylist([]))}><Icon name='delete' />Clear</Menu.Item>
-        <Menu.Item active name="submit" onClick={submitPlaylist}><Icon name="cloud upload" />Submit</Menu.Item>
-      </Menu>
+      </div>
+      <div className="two-item-menu" style={{ marginTop: 14 }}>
+        <button type="button" className="two-item-menu__item" name="clear" onClick={() => dispatch(setPlaylist([]))}><IconX size={15} stroke={3} aria-hidden />Clear</button>
+        <button type="button" className="two-item-menu__item" data-active name="submit" onClick={submitPlaylist}><IconCloudUpload size={15} stroke={2.5} aria-hidden />Submit</button>
+      </div>
     </>
   )
 }

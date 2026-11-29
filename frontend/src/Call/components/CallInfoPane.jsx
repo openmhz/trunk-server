@@ -3,14 +3,9 @@ import { useCallLink } from "./CallLinks";
 import { skipToken } from '@reduxjs/toolkit/query'
 import { useGetSystemsQuery, useGetTalkgroupsQuery } from '../../features/api/apiSlice'
 import {  useParams } from 'react-router-dom';
-import {
-  Header,
-  Divider,
-  List,
-  Statistic,
-  Icon,
-  Menu
-} from "semantic-ui-react";
+import { Divider, Title } from "@mantine/core";
+import { IconAlertTriangle, IconClockFilled, IconCalendar, IconCube, IconArrowsExchange, IconDownload, IconAt } from "@tabler/icons-react";
+import "../CallPlayer.css";
 
 // ----------------------------------------------------
 function CallInfoPane(props) {
@@ -51,13 +46,13 @@ function CallInfoPane(props) {
       const freq = currentCall.freq / 1000000;
       callFreq = Math.round(freq * 1000) / 1000;
     }
-    srcList = currentCall.srcList.map((source, index) => <List.Item key={index}>{source.src}[{source.pos}] {source.tag ? "(" + source.tag + ")" : ""}</List.Item>);
+    srcList = currentCall.srcList.map((source, index) => <span key={index}>{source.src}[{source.pos}] {source.tag ? "(" + source.tag + ")" : ""}</span>);
     callLength = currentCall.len;
     talkgroupNum = currentCall.talkgroupNum;
     patches = currentCall.patches;
 
     if (currentCall.emergency) {
-      callEmergnecy = (<div><Icon name="warning sign" color="red" /> Emergency </div>)
+      callEmergnecy = (<div><IconAlertTriangle size={14} stroke={2.5} color="#db2828" aria-hidden style={{ verticalAlign: "-2px" }} /> Emergency </div>)
     }
     
     if(patches && (patches.length > 1)) {
@@ -104,51 +99,53 @@ function CallInfoPane(props) {
 
   return (
     <>
-      <Header as='h1'>{header}</Header>
+      <Title order={1} className="header">{header}</Title>
       {callEmergnecy}
-      <List bulleted horizontal link>
+      <div className="call-info__sources">
         {srcList}
-      </List>
-      <Divider />
-      <Statistic size='small'>
-        <Statistic.Label>Seconds</Statistic.Label>
-        <Statistic.Value>{callLength}</Statistic.Value>
-      </Statistic>
-      <Statistic size='small'>
-        <Statistic.Label>Talkgroup</Statistic.Label>
-        <Statistic.Value>{talkgroupNum}</Statistic.Value>
-      </Statistic>
-      <List divided verticalAlign='middle'>
-        <List.Item>
-          <Icon name="wait" />
-          <List.Content>
+      </div>
+      <Divider color="rgba(34, 36, 38, 0.15)" my={14} />
+      <div className="call-info__stats">
+        <div className="call-info__stat">
+          <div className="call-info__stat-label">Seconds</div>
+          <div className="call-info__stat-value">{callLength}</div>
+        </div>
+        <div className="call-info__stat">
+          <div className="call-info__stat-label">Talkgroup</div>
+          <div className="call-info__stat-value">{talkgroupNum}</div>
+        </div>
+      </div>
+      <div className="call-info__list">
+        <div>
+          <IconClockFilled size={14} aria-hidden />
+          <div>
             {callTime}
-          </List.Content>
-        </List.Item>
-        <List.Item>
-          <Icon name="calendar outline" />
-          <List.Content>
+          </div>
+        </div>
+        <div>
+          <IconCalendar size={14} stroke={2.25} aria-hidden />
+          <div>
             {callDate}
-          </List.Content>
-        </List.Item>
-        <List.Item>
-          <Icon name="cubes" />
-          <List.Content>
+          </div>
+        </div>
+        <div>
+          <IconCube size={14} stroke={2.25} aria-hidden />
+          <div>
             {callFreq} MHz
-          </List.Content>
-        </List.Item>
-        <List.Item>
-          <Icon name="exchange" />
-          <List.Content>
+          </div>
+        </div>
+        <div>
+          <IconArrowsExchange size={14} stroke={2.25} aria-hidden />
+          <div>
             {patchString}
-          </List.Content>
-        </List.Item>
-      </List>
-      <Divider />
-      <Menu secondary fluid widths={2}>
-        <Menu.Item name="download" href={callDownload}><Icon name="download" />Download</Menu.Item>
-        <Menu.Item name="link" href={callLink}><Icon name="at" />Link</Menu.Item>
-      </Menu>
+          </div>
+        </div>
+      </div>
+      <Divider color="rgba(34, 36, 38, 0.15)" my={11} />
+      <div className="call-info__links">
+        <a href={callDownload}><IconDownload size={15} stroke={2.5} aria-hidden />Download</a>
+        <a href={callLink}><IconAt size={15} stroke={2.5} aria-hidden />Link</a>
+      </div>
     </>
   );
 }

@@ -80,3 +80,232 @@ bottom: 0;
 
 
 }
+
+/* ---- Mantine versions of the Semantic pieces ---- */
+
+/* Top bar on the About, Terms and Systems pages (fixed, white, thin rules). */
+.top-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: #fff;
+  border-bottom: 1px solid rgba(34, 36, 38, 0.15);
+}
+.top-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 13px 16px;
+  font-size: 14px;
+  line-height: 1;
+  color: rgba(0, 0, 0, 0.87);
+  border-right: 1px solid rgba(34, 36, 38, 0.1);
+  white-space: nowrap;
+}
+.top-menu__item:hover {
+  background: rgba(0, 0, 0, 0.03);
+  text-decoration: none;
+}
+
+/* Running text on the About page and the home page's text section. */
+.prose {
+  font-size: 16px;
+  line-height: 1.4285;
+}
+.prose p {
+  margin: 0 0 1em;
+}
+.about-divider {
+  padding-top: 4em;
+  padding-bottom: 2em;
+}
+.about-divider .mantine-Divider-label {
+  font-size: inherit;
+  color: inherit;
+}
+.faq-answer {
+  font-size: 16px;
+  line-height: 1.4285;
+  color: rgba(0, 0, 0, 0.7);
+}
+.faq-answer p {
+  margin: 0 0 1em;
+}
+.faq-answer p:last-child {
+  margin-bottom: 0;
+}
+.faq-answer ul {
+  margin: 0 0 1em;
+  padding-left: 1.5em;
+  font-size: 14px;
+}
+
+/* Systems list: cards on the left, a state index on the right. */
+.systems-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.systems-main {
+  flex: 1;
+  min-width: 0;
+}
+.systems-side {
+  width: 6.25%;
+  min-width: 56px;
+  position: sticky;
+  top: 60px;
+}
+.systems-side__box {
+  text-align: center;
+}
+.systems-heading {
+  font-size: 24px;
+  line-height: 1.28;
+  font-weight: 400;
+  margin: 1.5em 0 0.7em;
+}
+.state-link a {
+  font-size: 14px;
+}
+.system-card {
+  font-size: 14px;
+}
+
+/* Home page hero */
+.hero-segment {
+  text-align: center;
+  padding: 1em 0;
+  position: relative;
+}
+.hero-menu__inner {
+  display: flex;
+  align-items: center;
+}
+.hero-menu__item {
+  padding: 13px 16px;
+  font-size: 16px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.9);
+}
+a.hero-menu__item:hover {
+  color: #fff;
+  text-decoration: none;
+}
+.hero-menu__brand {
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+}
+.hero-col {
+  flex: 1 1 0;
+  max-width: 450px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+@media (max-width: 47.99em) {
+  .hero-cards {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .hero-col {
+    max-width: none;
+    flex: none;
+  }
+}
+.section {
+  border-bottom: 1px solid rgba(34, 36, 38, 0.15);
+}
+.stat-value {
+  font-size: 56px;
+  line-height: 1;
+  justify-content: center;
+}
+.feature-col + .feature-col {
+  border-left: 1px solid rgba(34, 36, 38, 0.15);
+}
+@media (max-width: 47.99em) {
+  .feature-col + .feature-col {
+    border-left: 0;
+    border-top: 1px solid rgba(34, 36, 38, 0.15);
+  }
+}
+
+/* Buttons that swap their label on hover (Listen, Donate). */
+.swap-btn .mantine-Button-label {
+  display: grid;
+}
+.swap-btn__a,
+.swap-btn__b {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.swap-btn__b {
+  visibility: hidden;
+}
+.swap-btn:hover .swap-btn__a,
+.swap-btn:focus-visible .swap-btn__a {
+  visibility: hidden;
+}
+.swap-btn:hover .swap-btn__b,
+.swap-btn:focus-visible .swap-btn__b {
+  visibility: visible;
+}
+
+/* The card on the home page pulses as it changes. */
+@keyframes pulse-a {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.95); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes pulse-b {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.95); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pulse-a { animation: pulse-a 0.5s; }
+.pulse-b { animation: pulse-b 0.5s; }
+
+/* Footer */
+.site-footer,
+.site-footer a {
+  color: #fff;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 6fr 4fr 6fr;
+}
+.footer-mid {
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+@media (max-width: 47.99em) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-grid > div:not(.footer-mid) {
+    display: none;
+  }
+  .footer-mid {
+    border: 0;
+  }
+}
+
+/* Dialog titles in the site's heading font, as Semantic's modal headers were. */
+.mantine-Modal-title {
+  font-family: didact;
+  font-weight: 400;
+  font-size: 18px;
+}
+
+/* Every heading on the public site was a Semantic header, which the .header
+   rule above sets in didact; Mantine titles get the same. */
+.mantine-Title-root {
+  font-family: didact;
+  font-weight: 400;
+}

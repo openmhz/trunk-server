@@ -1,9 +1,9 @@
 .mediaplayer-container {
     /* We first create a flex layout context */
     display: flex;
-    
 
-    
+
+
     padding: 0;
     margin: 0;
     list-style: none;
@@ -11,20 +11,36 @@
   .item-container {
     /* We first create a flex layout context */
     display: flex;
-    
+    min-height: 43px;
 
-    
+
     padding: 0;
     margin: 0;
     list-style: none;
   }
-  
+
   .label-item {
-    padding: 9px 2px 5px 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 2px 5px 2px;
     width: 150px;
     color: white;
     font-weight: bold;
     text-align: center;
+  }
+  /* The play time and source shown as Semantic's small black labels. */
+  .player-label {
+    height: auto;
+    padding: 0.5833em 0.833em;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0;
+    overflow: visible;
+  }
+  .player-label .mantine-Badge-label {
+    overflow: visible;
   }
   .tag-label {
     max-width: 75px;
@@ -55,10 +71,15 @@
     text-align: center;
   }
   .volume-icon {
+    box-sizing: content-box;
     padding: 0px 15px 0px 15px;
   }
   .volume-slider {
     padding: 0px 0px 0px 0px;
+  }
+  .volume-button {
+    display: flex;
+    color: white;
   }
   .icon-button-item {
     cursor:pointer;
@@ -76,17 +97,21 @@
     display: flex;
   justify-content: center;
   align-items: center;
+    gap: 4px;
     padding: 5px;
     width: 100px;
     color: white;
+    font-size: 14px;
     font-weight: bold;
   }
-  .active{
+  .button-item.active {
 background-color: #5c5c5c;
   }
 
   .link-item a {
-
+    display: flex;
+    align-items: center;
+    gap: 4px;
     color: white;
     text-align: center;
 }
@@ -110,7 +135,3 @@ background-color: #5c5c5c;
         color: white;
       }
 }
-
-i.icon {
-    font-size: inherit;
-} 

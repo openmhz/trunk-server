@@ -7,20 +7,13 @@ import EventCallInfo from "./EventCallInfo";
 import ListEventCalls from "./ListEventCalls";
 import { useDispatch } from 'react-redux'
 
-import {
-  Container,
-  Rail,
-  Sticky,
-  Menu,
-  Icon,
-  Sidebar,
-  Button,
-  ButtonContent
-} from "semantic-ui-react";
+import { Container } from "@mantine/core";
+import { IconCornerRightUp, IconDownload, IconAt } from "@tabler/icons-react";
 
 
 import { useCallLink } from "../Call/components/CallLinks";
 import "../Call/CallPlayer.css";
+import "./EventPlayer.css";
 
 
 
@@ -112,36 +105,30 @@ function EventPlayer(props) {
   }
   return (
     <div ref={positionRef}>
-      <Container className="main" >
-        <Sidebar.Pushable>
-          <Sidebar.Pusher
-            style={{ minHeight: '100vh' }}
-          >
-            <ListEventCalls eventData={eventData} activeCallId={isPlaying ? currentCallId : false} playCall={playCall} />
-          </Sidebar.Pusher>
-        </Sidebar.Pushable>
-        <Rail position='right' className="desktop-only"  >
-          <Sticky offset={60} context={positionRef}>
-            <EventCallInfo call={currentCall} />
-          </Sticky>
-        </Rail>
+      <Container className="main container" px={0}>
+        <div style={{ minHeight: '100vh' }}>
+          <ListEventCalls eventData={eventData} activeCallId={isPlaying ? currentCallId : false} playCall={playCall} />
+        </div>
+        <div className="event-rail desktop-only">
+          <EventCallInfo call={currentCall} />
+        </div>
       </Container>
 
 
-      <Menu fixed="bottom" inverted vertical fluid>
+      <div className="event-bottom-bar">
         <div className="item-container">
-          <div className={autoplayClassName}  onClick={() => handleAutoPlay(autoPlay)}><Icon name="level up" /><span className="desktop-only">Autoplay</span></div>
+          <div className={autoplayClassName} role="button" aria-label="Autoplay" onClick={() => handleAutoPlay(autoPlay)}><IconCornerRightUp size={16} aria-hidden /><span className="desktop-only">Autoplay</span></div>
           <div className="mediaplayer">
             <MediaPlayer call={currentCall} onEnded={callEnded} onPlayPause={handlePlayPause} onFailed={callFailed} onAutoplayBlocked={autoplayBlocked} />
           </div>
           <div className="link-item desktop-only" >
-            <a href={callDownload}><Icon name="download" />Download</a>
+            <a href={callDownload}><IconDownload size={16} aria-hidden />Download</a>
           </div>
           <div className="link-item desktop-only">
-            <a href={callLink}><Icon name="at" />Link</a>
+            <a href={callLink}><IconAt size={16} aria-hidden />Link</a>
           </div>
         </div>
-      </Menu>
+      </div>
 
     </div>
   );

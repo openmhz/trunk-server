@@ -4,18 +4,10 @@ import EventPlayer from "./EventPlayer";
 import { useSelector, useDispatch } from 'react-redux'
 import { useGetEventQuery } from '../features/api/apiSlice'
 import queryString from '../query-string';
-import {
-  Container,
-  Label,
-  Menu,
-  Icon,
-  Sidebar,
-  Grid,
-  Statistic,
-  Header
-
-} from "semantic-ui-react";
+import { Drawer, Grid, Text, Title, UnstyledButton, Stack } from "@mantine/core";
+import { IconMenu2, IconX, IconDownload } from "@tabler/icons-react";
 import "../Call/CallPlayer.css";
+import "./ViewEvent.css";
 
 
 
@@ -110,58 +102,68 @@ function ViewEvent(props) {
      }*/
   return (
     <div >
-      <Sidebar as={Menu} animation='overlay' inverted vertical visible={sidebarOpened}
-        onClick={handlePusherClick} duration={50} width='thin'>
-        <Menu.Item onClick={handlePusherClick} >
-          <span> </span><Icon name="close" inverted={true} link={true} size='small' /></Menu.Item>
-        <Link to="/"><Menu.Item link>Home</Menu.Item></Link>
-        <Link to="/systems"><Menu.Item link>Systems</Menu.Item></Link>
-        <Link to="/events"><Menu.Item link>Events</Menu.Item></Link>
-        <Link to="/about"><Menu.Item link>About</Menu.Item></Link>
-      </Sidebar>
-      <Menu fixed="top">
-        <Menu.Item onClick={handleSidebarToggle}>
-          <Icon name='sidebar' />
-        </Menu.Item>
-        <Container className="desktop-only" fluid textAlign='left' style={{ fontSize: '1.5rem', paddingLeft: '0.5em', paddingTop: '.5em' }}>
+      <Drawer
+        opened={sidebarOpened}
+        onClose={() => setSidebarOpened(false)}
+        withCloseButton={false}
+        size={150}
+        padding={0}
+        transitionProps={{ duration: 50 }}
+        classNames={{ content: "event-drawer" }}
+      >
+        <Stack gap={0} onClick={handlePusherClick}>
+          <UnstyledButton className="event-drawer__item" aria-label="Close menu" onClick={handlePusherClick}>
+            <IconX size={14} aria-hidden />
+          </UnstyledButton>
+          <Link to="/" className="event-drawer__item">Home</Link>
+          <Link to="/systems" className="event-drawer__item">Systems</Link>
+          <Link to="/events" className="event-drawer__item">Events</Link>
+          <Link to="/about" className="event-drawer__item">About</Link>
+        </Stack>
+      </Drawer>
+      <nav className="event-topbar">
+        <UnstyledButton className="event-topbar__toggle" aria-label="Menu" onClick={handleSidebarToggle}>
+          <IconMenu2 size={18} aria-hidden />
+        </UnstyledButton>
+        <div className="desktop-only event-topbar__title">
           {eventData && eventData.title}
-        </Container>
-      </Menu>
-      <Grid style={{ paddingTop: '4em' }}>
-        <Grid.Column mobile={1} tablet={1} computer={1} ></Grid.Column>
-        <Grid.Column mobile={16} tablet={8} computer={4}>
+        </div>
+      </nav>
+      <Grid columns={16} gutter={0} style={{ paddingTop: '4em' }}>
+        <Grid.Col span={{ base: 1, sm: 1, md: 1 }}></Grid.Col>
+        <Grid.Col span={{ base: 15, sm: 8, md: 4 }} p="md">
 
           {eventData &&
             <>
               <p>{eventData.description}</p>
-              <Header size='tiny'>Expires {expirationDate}</Header>
+              <Text className="header" fz={14}>Expires {expirationDate}</Text>
             </>
           }
 
-        </Grid.Column>
-        <Grid.Column mobile={8} tablet={8} computer={3}>
-          <Header as="h2">{dates.part1} <br />→ {dates.part2}</Header>
-        </Grid.Column>
-        <Grid.Column mobile={8} tablet={8} computer={2}>
+        </Grid.Col>
+        <Grid.Col span={{ base: 8, sm: 8, md: 3 }} p="md">
+          <Title order={2} className="header" fw={400}>{dates.part1} <br />→ {dates.part2}</Title>
+        </Grid.Col>
+        <Grid.Col span={{ base: 8, sm: 8, md: 2 }} p="md">
 
-          <Statistic>
-            <Statistic.Value>{eventData && eventData.numCalls}</Statistic.Value>
-            <Statistic.Label>Calls</Statistic.Label>
-          </Statistic>
-        </Grid.Column>
+          <Stack gap={0} align="center" style={{ width: "fit-content" }}>
+            <Text fz={56} lh={1}>{eventData && eventData.numCalls}</Text>
+            <Text fw={700} tt="uppercase" fz="md">Calls</Text>
+          </Stack>
+        </Grid.Col>
 
-        <Grid.Column mobile={1} tablet={1} computer={2}>
+        <Grid.Col span={{ base: 1, sm: 1, md: 2 }} p="md">
           {downloadUrl &&
-            <a href={downloadUrl}>
-              <Statistic small className="desktop-only">
-                <Statistic.Value><Icon name="download" /></Statistic.Value>
-                <Statistic.Label>Download Event</Statistic.Label>
-              </Statistic>
+            <a href={downloadUrl} className="desktop-only" style={{ color: "inherit" }}>
+              <Stack gap={0} align="center" style={{ width: "fit-content" }}>
+                <Text fz={42} lh={1}><IconDownload size={42} aria-hidden /></Text>
+                <Text fw={700} tt="uppercase" fz="md">Download Event</Text>
+              </Stack>
             </a>
           }
-        </Grid.Column>
-        <Grid.Column mobile={1} tablet={1} computer={4}>
-        </Grid.Column>
+        </Grid.Col>
+        <Grid.Col span={{ base: 1, sm: 1, md: 4 }}>
+        </Grid.Col>
       </Grid>
       {eventData && <EventPlayer eventData={eventData} selectCallId={selectCallId} />}
     </div>

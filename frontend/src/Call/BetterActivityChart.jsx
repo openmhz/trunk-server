@@ -12,9 +12,7 @@ import { LinearGradient } from '@visx/gradient';
 import { max, extent, bisector } from 'd3-array';
 import { timeFormat } from 'd3-time-format';
 import {  AxisLeft } from '@visx/axis';
-import {
-    Header
-  } from "semantic-ui-react";
+import { Title } from "@mantine/core";
 export const background = '#9f0000'; //'#3b6978';
 export const background2 = '#9f0000'; //'#204051';
 export const accentColor = '#edffea';
@@ -150,7 +148,7 @@ const ChartWithTooltip = (props) => {
         // Set `ref={containerRef}` on the element corresponding to the coordinate system that
         // `left/top` (passed to `TooltipInPortal`) are relative to.
         <div style={{ float: "left", margin: "15px"}}>
-             <Header as='h3'>{props.tg}</Header>
+             <Title order={3} mb={14}>{props.tg}</Title>
              <div style={{position: 'relative'}}>
             <svg ref={containerRef} width={width} height={height} >
                 

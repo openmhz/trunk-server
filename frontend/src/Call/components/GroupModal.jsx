@@ -3,14 +3,8 @@ import { useGetGroupsQuery, useGetSystemsQuery, } from '../../features/api/apiSl
 import { setGroupFilter, setCenterCall, setBackgroundAutoplay } from "../../features/callPlayer/callPlayerSlice";
 import { useSelector, useDispatch } from 'react-redux'
 
-import {
-  Modal,
-  Button,
-  Icon,
-  Dropdown,
-  Grid,
-  Form
-} from "semantic-ui-react";
+import { Modal, Button, Select, Checkbox, SimpleGrid, Stack, Group, Text } from "@mantine/core";
+import { IconHeadphones } from "@tabler/icons-react";
 import "./FilterModal.css";
 
 function GroupModal(props) {
@@ -49,16 +43,14 @@ function GroupModal(props) {
   useEffect(() => {
     if (isSuccess) {
       let temp = [{
-        key: "all",
         value: "all",
-        text: "All Calls"
+        label: "All Calls"
       }];
       for (const num in groupData) {
         const group = groupData[num];
         const obj = {
-          key: group._id,
           value: group._id,
-          text: group.groupName
+          label: group.groupName
         }
         temp.push(obj);
       }
@@ -72,36 +64,29 @@ function GroupModal(props) {
 
   return (
 
-    <Modal open={props.open} onClose={() => handleDone(onClose)} size='tiny'>
-
-      <Modal.Header>{system && system.name}</Modal.Header>
-      <Modal.Content >
-        <Modal.Description>
-
-          <Grid >
-            <Grid.Row>
-              <Grid.Column width={8}>
-                {system && system.description}
-              </Grid.Column>
-              <Grid.Column width={8}>
-                <p>Choose the type of calls you want to listen to</p>
-                <Form>
-                <Form.Select placeholder='All Calls' fluid selection options={groupOptions} name='selectedGroup' onChange={(e, data) => setSelectedGroup(data.value)} />
-                <Form.Checkbox label='Focus on call playing' checked={localCenterCall} onChange={(e, data) => setLocalCenterCall(data.checked)} />
-                <Form.Checkbox label='Background autoplay' checked={localBackgroundAutoplay} onChange={(e, data) => setLocalBackgroundAutoplay(data.checked)} />
-                </Form>
-              </Grid.Column>
-            </Grid.Row>
-          </Grid>
-
-        </Modal.Description>
-
-      </Modal.Content>
-      <Modal.Actions>
-        <Button onClick={() => handleDone(onClose)} >
-          <Icon name='headphones' /> Listen
+    <Modal
+      opened={!!props.open}
+      onClose={() => handleDone(onClose)}
+      size="md"
+      title={<Text fw={700} fz="xl">{system && system.name}</Text>}
+      closeButtonProps={{ "aria-label": "Close" }}
+    >
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+        <div>
+          {system && system.description}
+        </div>
+        <Stack gap="sm">
+          <Text>Choose the type of calls you want to listen to</Text>
+          <Select placeholder="All Calls" data={groupOptions} value={selectedGroup || null} onChange={(value) => setSelectedGroup(value || false)} aria-label="Type of calls" />
+          <Checkbox label="Focus on call playing" checked={localCenterCall} onChange={(e) => setLocalCenterCall(e.currentTarget.checked)} />
+          <Checkbox label="Background autoplay" checked={localBackgroundAutoplay} onChange={(e) => setLocalBackgroundAutoplay(e.currentTarget.checked)} />
+        </Stack>
+      </SimpleGrid>
+      <Group justify="flex-end" mt="lg">
+        <Button onClick={() => handleDone(onClose)} leftSection={<IconHeadphones size={16} aria-hidden />}>
+          Listen
         </Button>
-      </Modal.Actions>
+      </Group>
     </Modal>
 
   )
