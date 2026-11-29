@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { EventEmitter } = require("node:events");
-const { wrap, errorHandler, installProcessHandlers, str, mongoUrl, sessionSecret, connectWithRetry } = require("..");
+const { wrap, errorHandler, installProcessHandlers, str, mongoUrl, sessionSecret, connectWithRetry, createConnectionWithRetry } = require("..");
 
 function fakeRes() {
   return {
@@ -78,32 +78,69 @@ test("sessionSecret: SESSION_SECRET overrides the historical default", () => {
   assert.strictEqual(sessionSecret({ SESSION_SECRET: "s" }), "s");
 });
 
-test("connectWithRetry retries a failed connect and reconnects after a disconnect", async () => {
+function fakeMongoose({ failures = 0 } = {}) {
   const connection = new EventEmitter();
   connection.readyState = 0;
+  connection.closes = 0;
+  connection.close = async () => { connection.closes++; connection.readyState = 0; };
   const calls = [];
-  let fail = 1;
-  const mongoose = {
+  return {
+    calls,
     connection,
     async connect(url, opts) {
       calls.push(opts);
-      if (fail-- > 0) throw new Error("ECONNREFUSED");
+      if (failures-- > 0) throw new Error("ECONNREFUSED");
       connection.readyState = 1;
     },
   };
+}
+
+test("connectWithRetry retries a failed first connect, closing the failed client", async () => {
+  const mongoose = fakeMongoose({ failures: 1 });
   await quiet(async () => {
-    connectWithRetry(mongoose, "mongodb://x/scanner", { maxPoolSize: 5 }, { retryMs: 10, reconnectMs: 10, name: "t" });
+    connectWithRetry(mongoose, "mongodb://x/scanner", { maxPoolSize: 5 }, { retryMs: 10, name: "t" });
     await new Promise((r) => setTimeout(r, 40));
   });
-  assert.strictEqual(calls.length, 2, "first attempt failed, the retry succeeded");
-  assert.deepStrictEqual(calls[1], { autoIndex: false, maxPoolSize: 5 });
+  assert.strictEqual(mongoose.calls.length, 2, "first attempt failed, the retry succeeded");
+  assert.deepStrictEqual(mongoose.calls[1], { autoIndex: false, maxPoolSize: 5 });
+  assert.strictEqual(mongoose.connection.closes, 1, "the failed attempt's client was closed");
+});
 
-  quiet(() => { connection.readyState = 0; connection.emit("disconnected"); });
-  await new Promise((r) => setTimeout(r, 40));
-  assert.strictEqual(calls.length, 3, "reconnected after the disconnect");
+test("connectWithRetry leaves reconnecting to the driver after a disconnect", async () => {
+  // Reconnecting here used to start another MongoClient on every disconnect,
+  // without closing the old one; each Mongo restart doubled the clients.
+  const mongoose = fakeMongoose();
+  await quiet(async () => {
+    connectWithRetry(mongoose, "mongodb://x/scanner", {}, { retryMs: 10, name: "t" });
+    await new Promise((r) => setTimeout(r, 20));
+    mongoose.connection.readyState = 0;
+    mongoose.connection.emit("disconnected");
+    mongoose.connection.emit("disconnected");
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  assert.strictEqual(mongoose.calls.length, 1, "no new connect after the first one succeeded");
 
   // A second call doesn't register the listeners again.
-  const listeners = connection.listenerCount("disconnected");
-  quiet(() => connectWithRetry(mongoose, "mongodb://x/scanner"));
-  assert.strictEqual(connection.listenerCount("disconnected"), listeners);
+  const listeners = mongoose.connection.listenerCount("disconnected");
+  await quiet(async () => { connectWithRetry(mongoose, "mongodb://x/scanner"); });
+  assert.strictEqual(mongoose.connection.listenerCount("disconnected"), listeners);
+});
+
+test("createConnectionWithRetry opens a separate connection the same way", async () => {
+  const connection = new EventEmitter();
+  connection.readyState = 0;
+  const opened = [];
+  connection.openUri = async (url, opts) => { opened.push([url, opts]); connection.readyState = 1; };
+  connection.close = async () => {};
+  const mongoose = { createConnection: () => connection };
+  let result;
+  await quiet(async () => {
+    result = createConnectionWithRetry(mongoose, "mongodb://x/scanner", { maxPoolSize: 150 }, { name: "t" });
+    await new Promise((r) => setTimeout(r, 20));
+    connection.readyState = 0;
+    connection.emit("disconnected");
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  assert.strictEqual(result, connection);
+  assert.deepStrictEqual(opened, [["mongodb://x/scanner", { autoIndex: false, maxPoolSize: 150 }]]);
 });

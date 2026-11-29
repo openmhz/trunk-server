@@ -28,8 +28,13 @@ const MediaPlayer = (props) => {
   const callIdRef = useRef(false);
   const currentCallKey = call ? call._id : false;
   callIdRef.current = currentCallKey;
-  const regionsPlugin = useMemo(() => RegionsPlugin.create(), []);
-  const plugins = useMemo(() => [regionsPlugin], [regionsPlugin]);
+  // @wavesurfer/react builds a new WaveSurfer for every call (the url is one of
+  // its options), so each one gets its own regions plugin. One plugin shared by
+  // all of them kept every old WaveSurfer, with its decoded audio, alive:
+  // wavesurfer's plugins never empty their subscription list on destroy.
+  const callUrl = call ? call.url : null;
+  const plugins = useMemo(() => [RegionsPlugin.create()], [callUrl]);
+  const regionsPlugin = plugins[0];
 
 
   useEffect(() => {

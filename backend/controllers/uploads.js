@@ -9,7 +9,7 @@ const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 const s3 = require("../lib/s3");
 const { NodeHttpHandler } = require('@smithy/node-http-handler');
 const https = require('https');
-const { str } = require("@openmhz/shared");
+const { str, createConnectionWithRetry } = require("@openmhz/shared");
 
 // keepAlive matters: without it every upload does a full TCP + TLS handshake to S3.
 const agent = new https.Agent({
@@ -24,22 +24,14 @@ const s3_public_url = s3.settings.publicUrl;
 const mongoUrl = require("@openmhz/shared").mongoUrl(process.env, { log: false });
 
 
-// `asPromise()` returns a promise that resolves to the connection
-// once the connection succeeds, or rejects if connection failed.
-// Indexes are created by mongo/db.sh, not by Mongoose at startup (an index
-// added to a model would otherwise start a build on 80M+ calls at deploy).
-const mongo_conn_slow = mongoose.createConnection(mongoUrl,  { maxPoolSize: 150, autoIndex: false });
-const mongo_conn_fast = mongoose.createConnection(mongoUrl,  { maxPoolSize: 150, autoIndex: false });
-mongo_conn_slow.on('error', console.error);
-mongo_conn_fast.on('error', console.error);
-mongo_conn_slow.on('disconnected', () => {
-  console.log('Mongo Slow Disconnected');
-  mongo_conn_slow.openUri(mongoUrl, { maxPoolSize: 150, autoIndex: false }).catch(console.error);
-});
-mongo_conn_fast.on('disconnected', () => {
-  console.log('Mongo Fast Disconnected');
-  mongo_conn_fast.openUri(mongoUrl, { maxPoolSize: 150, autoIndex: false }).catch(console.error);
-});
+// Uploads get their own two pools: saving calls ("slow") can't hold up the
+// system and talkgroup lookups ("fast") every upload needs first. Each
+// connection retries until its first connect; after a disconnect the driver
+// reconnects by itself. (These used to call openUri() on every "disconnected",
+// which leaked a MongoClient each time: 247 connections after three Mongo
+// restarts on the test stack, then port exhaustion and an out-of-memory crash.)
+const mongo_conn_slow = createConnectionWithRetry(mongoose, mongoUrl, { maxPoolSize: 150 }, { name: "backend calls" });
+const mongo_conn_fast = createConnectionWithRetry(mongoose, mongoUrl, { maxPoolSize: 150 }, { name: "backend systems" });
 
 mongo_conn_slow.model('Call', callSchema);
 mongo_conn_fast.model('System', systemSchema);

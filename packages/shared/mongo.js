@@ -27,42 +27,60 @@ const DEFAULT_OPTIONS = {
   autoIndex: false,
 };
 
-// Connect mongoose's default connection, retrying until Mongo is reachable and
-// reconnecting after a disconnect. The servers log and keep running on an
-// unhandled rejection, so without this a failed first connect would leave them
-// up with no database. Listeners are registered once per connection.
-function connectWithRetry(mongoose, url, options = {}, { retryMs = 5000, reconnectMs = 1000, name = "mongo" } = {}) {
-  const connection = mongoose.connection;
+// Open a mongoose Connection, retrying until the first connect succeeds. The
+// servers log and keep running on an unhandled rejection, so without this a
+// failed first connect would leave them up with no database.
+//
+// Only the first connect is retried. After that the MongoDB driver reconnects
+// by itself when Mongo comes back (Mongoose logs "reconnected"). Calling
+// openUri() again after a disconnect starts a second MongoClient without
+// closing the first, and both keep reconnecting: every Mongo restart used to
+// double the clients, until the backend ran out of local ports and memory.
+//
+// `open(url, opts)` makes one attempt; listeners are registered once per connection.
+function openWithRetry(connection, open, url, options = {}, { retryMs = 5000, name = "mongo" } = {}) {
   const opts = { ...DEFAULT_OPTIONS, ...options };
-  let connecting = false;
-
-  const connect = async () => {
-    if (connecting || connection.readyState !== 0) return;
-    connecting = true;
-    try {
-      await mongoose.connect(url, opts);
-    } catch (err) {
-      console.error(`[${name}] Mongo connect failed, retrying in ${retryMs / 1000}s: ${(err && err.message) || err}`);
-      setTimeout(connect, retryMs);
-    } finally {
-      connecting = false;
-    }
-  };
 
   if (!connection.__openmhzRetry) {
     connection.__openmhzRetry = true;
     connection.on("connecting", () => console.log(`[${name}] Mongoose is connecting`));
     connection.on("connected", () => console.log(`[${name}] Mongoose is connected`));
+    connection.on("reconnected", () => console.log(`[${name}] Mongoose reconnected`));
     connection.on("disconnecting", () => console.log(`[${name}] Mongoose is disconnecting`));
+    connection.on("disconnected", () => console.log(`[${name}] Mongoose disconnected; the driver will reconnect`));
     connection.on("error", (err) => console.error(`[${name}] Mongoose error: ${err}`));
-    connection.on("disconnected", () => {
-      console.log(`[${name}] Mongoose disconnected`);
-      setTimeout(connect, reconnectMs);
-    });
   }
 
-  connect();
-  return connect;
+  let attempting = false;
+  const attempt = async () => {
+    if (attempting || connection.readyState === 1 || connection.readyState === 2) return;
+    attempting = true;
+    try {
+      await open(url, opts);
+    } catch (err) {
+      console.error(`[${name}] Mongo connect failed, retrying in ${retryMs / 1000}s: ${(err && err.message) || err}`);
+      // Drop the failed client so the next attempt doesn't leave it behind.
+      try { await connection.close(true); } catch (closeErr) { /* nothing to close */ }
+      setTimeout(attempt, retryMs);
+    } finally {
+      attempting = false;
+    }
+  };
+
+  attempt();
+  return attempt;
 }
 
-module.exports = { mongoUrl, sessionSecret, connectWithRetry, DEFAULT_OPTIONS };
+// mongoose's default connection (mongoose.connect), as the three servers use it.
+function connectWithRetry(mongoose, url, options = {}, settings = {}) {
+  return openWithRetry(mongoose.connection, (u, o) => mongoose.connect(u, o), url, options, settings);
+}
+
+// A separate connection (mongoose.createConnection()), e.g. the backend's upload pools.
+function createConnectionWithRetry(mongoose, url, options = {}, settings = {}) {
+  const connection = mongoose.createConnection();
+  openWithRetry(connection, (u, o) => connection.openUri(u, o), url, options, settings);
+  return connection;
+}
+
+module.exports = { mongoUrl, sessionSecret, connectWithRetry, createConnectionWithRetry, DEFAULT_OPTIONS };
