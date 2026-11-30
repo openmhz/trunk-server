@@ -8,7 +8,7 @@ import { useSelector, useDispatch } from 'react-redux'
 import { useGetTalkgroupsQuery } from '../features/api/apiSlice'
 import { playedCall, failedCall } from "../features/calls/callsSlice";
 import { setCurrentCallId } from "../features/callPlayer/callPlayerSlice";
-import { nextAfterFailure, getNextPlayableId, isPlaybackStalled } from "./playback";
+import { nextAfterFailure, getNextCallId, isLateArrival, pendingLateIds, isPlaybackStalled } from "./playback";
 import { useInView } from 'react-intersection-observer';
 import { Alert, Container, Group, UnstyledButton } from "@mantine/core";
 import { IconCornerRightUp, IconDownload, IconAt, IconPlayerPlayFilled } from "@tabler/icons-react";
@@ -53,6 +53,7 @@ function CallPlayer(props) {
   const lastProgressRef = useRef(0);    // last time its audio advanced
   const attemptRef = useRef(0);         // increments for every call we start
   const failedAttemptRef = useRef(-1);  // attempt that was already reported as failed
+  const lateIdsRef = useRef([]);        // live calls that started before the call playing when they arrived
 
   let currentCallId = false;
 
@@ -71,9 +72,17 @@ function CallPlayer(props) {
     setIsPlaying(true);
   }, [dispatch]);
 
+  // The user picked a call, so they have left the live flow: drop any queued late calls.
   const playCall = useCallback((data) => {
+    lateIdsRef.current = [];
     startCall(data.call);
   }, [startCall]);
+
+  // Next call for autoplay: queued late calls first, then the next newer call.
+  const nextCallId = (fromId) => {
+    lateIdsRef.current = pendingLateIds(lateIdsRef.current, callsData.entities);
+    return getNextCallId({ ids: callsData.ids, entities: callsData.entities, currentId: fromId, lateIds: lateIdsRef.current });
+  }
 
   useEffect(() => () => {
     dispatch(setCurrentCallId(false));
@@ -92,6 +101,7 @@ function CallPlayer(props) {
   }
 
   const handleAutoPlay = (currentAutoPlay) => {
+    if (currentAutoPlay) lateIdsRef.current = [];
     setAutoPlay(!currentAutoPlay);
   }
 
@@ -110,7 +120,8 @@ function CallPlayer(props) {
     dispatch(failedCall(currentCallId));
     setIsPlaying(false);
     if (callsData) {
-      const nextId = nextAfterFailure({ autoPlay, ids: callsData.ids, entities: callsData.entities, failedId: currentCallId });
+      lateIdsRef.current = pendingLateIds(lateIdsRef.current, callsData.entities);
+      const nextId = nextAfterFailure({ autoPlay, ids: callsData.ids, entities: callsData.entities, failedId: currentCallId, lateIds: lateIdsRef.current });
       if (nextId) startCall(callsData.entities[nextId]);
     }
   }
@@ -140,7 +151,7 @@ function CallPlayer(props) {
   const callEnded = () => {
     if (callsData) {
       if (autoPlay) {
-        const nextId = getNextPlayableId(callsData.ids, callsData.entities, currentCallId);
+        const nextId = nextCallId(currentCallId);
         if (nextId) {
           console.log("Autoplaying next call: " + nextId);
           startCall(callsData.entities[nextId]);
@@ -192,17 +203,20 @@ function CallPlayer(props) {
   // This happens when a new call comes over the socket
   // When a call is set to CurrentCall, it will automatically start playing
   // we should only set the selectCallId to be the current call when AutoPlay is selected
-  // and when there isn't another call already playing
+  // and when there isn't another call already playing.
+  // A call that started before the one playing is queued, since walking newer would skip it.
   useEffect(() => {
     console.log("New selected call: " + selectCallId + " IsPlaying: " + isPlaying + " autoPlay: " + autoPlay);
-    if (selectCallId && callsData && !isPlaying && autoPlay) {
-      const call = callsData.entities[selectCallId];
-      if (call) {
-        const time = new Date(call.time);
-
-        console.log("Playing Selected Call: " + call._id + " Start Time: " + time.toLocaleTimeString());
-        startCall(call);
-      }
+    if (!selectCallId || !callsData || !autoPlay) return;
+    const call = callsData.entities[selectCallId];
+    if (!call) return;
+    if (!isPlaying) {
+      const time = new Date(call.time);
+      console.log("Playing Selected Call: " + call._id + " Start Time: " + time.toLocaleTimeString());
+      startCall(call);
+    } else if (isLateArrival(call, currentCall) && !lateIdsRef.current.includes(call._id)) {
+      console.log("Queued late call: " + call._id);
+      lateIdsRef.current = [...lateIdsRef.current, call._id];
     }
   }, [selectCallId])
 
