@@ -3,28 +3,30 @@
 // Extra time, on top of a call's length, allowed before an unresponsive call is treated as failed.
 export const WATCHDOG_GRACE_MS = 10000;
 
-const isPlayable = (call) => call && !call.played && !call.failed;
-
 // The call list is ordered newest first, so the "next" call to play is the next
-// newer one: the closest lower index that has not already been played or failed.
+// newer one: the closest lower index that has not already failed. Calls that were
+// already played are played again, so going back to re-listen to a stretch works.
 // Returns the id, or null when there is nothing left to play.
 export function getNextPlayableId(ids, entities, currentId) {
   if (!ids || !entities) return null;
   const currentIndex = ids.indexOf(currentId);
   if (currentIndex <= 0) return null;
   for (let i = currentIndex - 1; i >= 0; i--) {
-    if (isPlayable(entities[ids[i]])) return ids[i];
+    const call = entities[ids[i]];
+    if (call && !call.failed) return ids[i];
   }
   return null;
 }
 
-// True when a call that arrived live started before the call that is playing. Calls are
-// uploaded when they end, so a long call can show up after shorter, newer ones have
-// already played; walking newer from the current call would never reach it.
-export function isLateArrival(call, currentCall) {
-  if (!call || !currentCall || call._id === currentCall._id) return false;
-  return call.time.localeCompare(currentCall.time) < 0;
+// True when a call that arrived live started before `refCall` (the call being listened
+// to). Calls are uploaded when they end, so a long call can show up after shorter,
+// newer ones have already played; walking newer from the current call would skip it.
+export function isLateArrival(call, refCall) {
+  if (!call || !refCall || call._id === refCall._id) return false;
+  return call.time.localeCompare(refCall.time) < 0;
 }
+
+const isWaiting = (call) => call && !call.played && !call.failed;
 
 // The late call to play first: the one that started earliest, among those not yet played.
 export function getNextLateId(lateIds, entities) {
@@ -32,7 +34,7 @@ export function getNextLateId(lateIds, entities) {
   let best = null;
   for (const id of lateIds) {
     const call = entities[id];
-    if (!isPlayable(call)) continue;
+    if (!isWaiting(call)) continue;
     if (!best || call.time.localeCompare(entities[best].time) < 0) best = id;
   }
   return best;
@@ -41,12 +43,19 @@ export function getNextLateId(lateIds, entities) {
 // The late calls that are still waiting to be played.
 export function pendingLateIds(lateIds, entities) {
   if (!lateIds || !entities) return [];
-  return lateIds.filter((id) => isPlayable(entities[id]));
+  return lateIds.filter((id) => isWaiting(entities[id]));
 }
 
-// What to play after `currentId` ends or fails: queued late calls first, then the next newer call.
-export function getNextCallId({ ids, entities, currentId, lateIds }) {
-  return getNextLateId(lateIds, entities) || getNextPlayableId(ids, entities, currentId);
+// What autoplay plays after `currentId` ends or fails.
+// Late calls come first, earliest first. `resumeId` remembers the call that was being
+// listened to when the first late call cut in, so once the late calls are done
+// autoplay carries on from there rather than replaying what came after the late call.
+// Returns { nextId, resumeId }: the call to play (or null) and the resume point to keep.
+export function planNext({ ids, entities, currentId, lateIds, resumeId }) {
+  const lateId = getNextLateId(lateIds, entities);
+  if (lateId) return { nextId: lateId, resumeId: resumeId || currentId };
+  const from = (resumeId && ids && ids.includes(resumeId)) ? resumeId : currentId;
+  return { nextId: getNextPlayableId(ids, entities, from), resumeId: null };
 }
 
 // True when a call that should be playing has made no progress for longer than its
@@ -58,10 +67,4 @@ export function isPlaybackStalled({ isPlaying, startedAt, lastProgressAt, now, l
   if (!since) return false;
   const allowedMs = (Number(lengthSec) || 0) * 1000 + WATCHDOG_GRACE_MS;
   return (now - since) > allowedMs;
-}
-
-// What to do when a call has failed or finished: play the next call, or stop.
-export function nextAfterFailure({ autoPlay, ids, entities, failedId, lateIds }) {
-  if (!autoPlay) return null;
-  return getNextCallId({ ids, entities, currentId: failedId, lateIds });
 }

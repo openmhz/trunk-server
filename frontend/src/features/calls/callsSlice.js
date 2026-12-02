@@ -88,7 +88,9 @@ const saveStarred = (starred) => {
 
 const initialState = {
     loading: false,
-    error: null,        // { message, source } of the last failed fetch, cleared on the next success
+    error: null,        // { message, source, status } of the last failed fetch, cleared on the next success
+    failedLoads: 0,     // consecutive failed getCalls, so a single blip can be retried quietly
+    recentStar: null,   // { id, talkgroupNum, time, seq } of the last call starred here, for "Undo"
     currentRequestId: null,
     data: callsAdapter.getInitialState(),
     starredByMe: loadStarred(), // call _id -> true
@@ -166,7 +168,9 @@ const fetchCallList = async (url) => {
     throw new Error("Network error while loading calls");
   }
   if (!res.ok) {
-    throw new Error("Server error " + res.status + " while loading calls");
+    const err = new Error("Server error " + res.status + " while loading calls");
+    err.code = String(res.status); // createAsyncThunk keeps `code` on the serialized error
+    throw err;
   }
   let body;
   try {
@@ -220,7 +224,12 @@ const updateTimes = (state) => {
 
 const fail = (source) => (state, action) => {
   state.loading = false;
-  state.error = { message: (action.error && action.error.message) || "Couldn't load calls", source };
+  const status = action.error && Number(action.error.code);
+  state.error = {
+    message: (action.error && action.error.message) || "Couldn't load calls",
+    source,
+    status: Number.isFinite(status) && status > 0 ? status : null // null: network error, no response
+  };
 }
 
 // Drops the oldest calls beyond `max`, never touching ids listed in `keepIds`.
@@ -263,6 +272,9 @@ export const callsSlice = createSlice({
     },
     clearCallsError: (state) => {
       state.error = null;
+    },
+    dismissRecentStar: (state) => {
+      state.recentStar = null;
     }
   },
   extraReducers: {
@@ -273,11 +285,13 @@ export const callsSlice = createSlice({
     [getCalls.rejected]: (state, action) => {
       if (action.meta.requestId !== state.currentRequestId) return; // superseded
       fail('getCalls')(state, action);
+      state.failedLoads += 1;
     },
     [getCalls.fulfilled]: (state, {payload, meta}) => {
       if (meta.requestId !== state.currentRequestId) return; // a newer request owns the list
       state.loading = false;
       state.error = null;
+      state.failedLoads = 0;
       state.data = callsAdapter.setAll(state.data, withPlayed(payload.calls))
       updateTimes(state);
     },
@@ -307,6 +321,8 @@ export const callsSlice = createSlice({
       saveStarred(state.starredByMe);
       const existing = state.data.entities[call._id];
       if (existing) existing.star = call.star; // keep client fields such as `played`
+      const seq = state.recentStar ? state.recentStar.seq + 1 : 1;
+      state.recentStar = { id: call._id, talkgroupNum: call.talkgroupNum, time: call.time, seq };
     },
     [removeStar.fulfilled]: (state, {payload}) => {
       const call = payload.call;
@@ -314,8 +330,9 @@ export const callsSlice = createSlice({
       saveStarred(state.starredByMe);
       const existing = state.data.entities[call._id];
       if (existing) existing.star = call.star;
+      if (state.recentStar && state.recentStar.id === call._id) state.recentStar = null;
     }
   }
 })
-export const { addCall, playedCall, failedCall, clearCallsError } = callsSlice.actions
+export const { addCall, playedCall, failedCall, clearCallsError, dismissRecentStar } = callsSlice.actions
 export const callsReducer = callsSlice.reducer;

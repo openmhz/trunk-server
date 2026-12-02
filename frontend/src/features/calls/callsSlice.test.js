@@ -1,5 +1,6 @@
 import {
   callsReducer, addCall, playedCall, addStar, removeStar, getCalls, getOlderCalls, MAX_LIVE_CALLS,
+  dismissRecentStar,
 } from './callsSlice';
 
 const mkCall = (n, extra = {}) => ({
@@ -85,6 +86,19 @@ describe('callsSlice failed fetch', () => {
     expect(state.data.ids).toHaveLength(1);
   });
 
+  it('records the HTTP status and counts consecutive failures until a success', () => {
+    const notFound = Object.assign(new Error('Server error 404 while loading calls'), { code: '404' });
+    let state = callsReducer(undefined, { type: '@@init' });
+    state = run(state, getCalls.pending('r1', {}), getCalls.rejected(notFound, 'r1', {}));
+    expect(state.error.status).toBe(404);
+    expect(state.failedLoads).toBe(1);
+    state = run(state, getCalls.pending('r2', {}), getCalls.rejected(new Error('Network error'), 'r2', {}));
+    expect(state.error.status).toBeNull();
+    expect(state.failedLoads).toBe(2);
+    state = run(state, getCalls.pending('r3', {}), getCalls.fulfilled({ calls: [] }, 'r3', {}));
+    expect(state.failedLoads).toBe(0);
+  });
+
   it('ignores a superseded getCalls response', () => {
     let state = callsReducer(undefined, { type: '@@init' });
     state = run(state,
@@ -113,6 +127,7 @@ describe('getCalls thunk response validation', () => {
     const result = await dispatchWith({ ok: false, status: 500, json: async () => ({ error: 'x' }) });
     expect(result.type).toBe(getCalls.rejected.type);
     expect(result.error.message).toMatch(/500/);
+    expect(result.error.code).toBe('500');
   });
 
   it('rejects a 200 without a calls array', async () => {
@@ -123,5 +138,28 @@ describe('getCalls thunk response validation', () => {
   it('fulfils a good response', async () => {
     const result = await dispatchWith({ ok: true, status: 200, json: async () => ({ calls: [] }) });
     expect(result.type).toBe(getCalls.fulfilled.type);
+  });
+});
+
+describe('callsSlice recent star (undo)', () => {
+  const call = mkCall(1, { talkgroupNum: 42 });
+  const starred = (star) => addStar.fulfilled({ call: { ...call, star } }, 'r', call._id);
+  const unstarred = (star) => removeStar.fulfilled({ call: { ...call, star } }, 'r', call._id);
+
+  it('remembers the last call starred, with a new seq each time', () => {
+    let state = run(callsReducer(undefined, { type: '@@init' }), addCall(call), starred(1));
+    expect(state.recentStar).toMatchObject({ id: call._id, talkgroupNum: 42, time: call.time, seq: 1 });
+    state = run(state, unstarred(0), starred(1));
+    expect(state.recentStar.seq).toBe(1); // cleared by the unstar, so it starts again
+    state = callsReducer(state, starred(2));
+    expect(state.recentStar.seq).toBe(2);
+  });
+
+  it('is cleared by dismissing or by unstarring that call', () => {
+    let state = run(callsReducer(undefined, { type: '@@init' }), addCall(call), starred(1));
+    expect(callsReducer(state, dismissRecentStar()).recentStar).toBeNull();
+    state = callsReducer(state, unstarred(0));
+    expect(state.recentStar).toBeNull();
+    expect(state.starredByMe[call._id]).toBeUndefined();
   });
 });

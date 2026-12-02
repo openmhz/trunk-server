@@ -3,12 +3,13 @@ import { useParams } from 'react-router-dom';
 import MediaPlayer from "./components/MediaPlayer";
 import SupportModal from "../Common/SupportModal";
 import CallInfo from "./components/CallInfo";
+import StarUndo from "./components/StarUndo";
 import ListCalls from "./components/ListCalls";
 import { useSelector, useDispatch } from 'react-redux'
 import { useGetTalkgroupsQuery } from '../features/api/apiSlice'
 import { playedCall, failedCall } from "../features/calls/callsSlice";
 import { setCurrentCallId } from "../features/callPlayer/callPlayerSlice";
-import { nextAfterFailure, getNextCallId, isLateArrival, pendingLateIds, isPlaybackStalled } from "./playback";
+import { planNext, isLateArrival, pendingLateIds, isPlaybackStalled } from "./playback";
 import { useInView } from 'react-intersection-observer';
 import { Alert, Container, Group, UnstyledButton } from "@mantine/core";
 import { IconCornerRightUp, IconDownload, IconAt, IconPlayerPlayFilled } from "@tabler/icons-react";
@@ -54,6 +55,7 @@ function CallPlayer(props) {
   const attemptRef = useRef(0);         // increments for every call we start
   const failedAttemptRef = useRef(-1);  // attempt that was already reported as failed
   const lateIdsRef = useRef([]);        // live calls that started before the call playing when they arrived
+  const resumeIdRef = useRef(null);     // call to carry on from once the late calls have played
 
   let currentCallId = false;
 
@@ -72,16 +74,24 @@ function CallPlayer(props) {
     setIsPlaying(true);
   }, [dispatch]);
 
-  // The user picked a call, so they have left the live flow: drop any queued late calls.
-  const playCall = useCallback((data) => {
+  // Forget queued late calls and the resume point.
+  const clearLateQueue = () => {
     lateIdsRef.current = [];
+    resumeIdRef.current = null;
+  }
+
+  // The user picked a call, so they have left the live flow: autoplay continues from their pick.
+  const playCall = useCallback((data) => {
+    clearLateQueue();
     startCall(data.call);
   }, [startCall]);
 
   // Next call for autoplay: queued late calls first, then the next newer call.
   const nextCallId = (fromId) => {
     lateIdsRef.current = pendingLateIds(lateIdsRef.current, callsData.entities);
-    return getNextCallId({ ids: callsData.ids, entities: callsData.entities, currentId: fromId, lateIds: lateIdsRef.current });
+    const plan = planNext({ ids: callsData.ids, entities: callsData.entities, currentId: fromId, lateIds: lateIdsRef.current, resumeId: resumeIdRef.current });
+    resumeIdRef.current = plan.resumeId;
+    return plan.nextId;
   }
 
   useEffect(() => () => {
@@ -101,7 +111,7 @@ function CallPlayer(props) {
   }
 
   const handleAutoPlay = (currentAutoPlay) => {
-    if (currentAutoPlay) lateIdsRef.current = [];
+    if (currentAutoPlay) clearLateQueue();
     setAutoPlay(!currentAutoPlay);
   }
 
@@ -119,9 +129,8 @@ function CallPlayer(props) {
     console.log("Call failed, skipping: " + currentCallId);
     dispatch(failedCall(currentCallId));
     setIsPlaying(false);
-    if (callsData) {
-      lateIdsRef.current = pendingLateIds(lateIdsRef.current, callsData.entities);
-      const nextId = nextAfterFailure({ autoPlay, ids: callsData.ids, entities: callsData.entities, failedId: currentCallId, lateIds: lateIdsRef.current });
+    if (callsData && autoPlay) {
+      const nextId = nextCallId(currentCallId);
       if (nextId) startCall(callsData.entities[nextId]);
     }
   }
@@ -204,17 +213,21 @@ function CallPlayer(props) {
   // When a call is set to CurrentCall, it will automatically start playing
   // we should only set the selectCallId to be the current call when AutoPlay is selected
   // and when there isn't another call already playing.
-  // A call that started before the one playing is queued, since walking newer would skip it.
+  // A call that started before the one being listened to is "late": walking newer would
+  // skip it, so it is queued (or, when idle, played) and autoplay then resumes where it was.
   useEffect(() => {
     console.log("New selected call: " + selectCallId + " IsPlaying: " + isPlaying + " autoPlay: " + autoPlay);
     if (!selectCallId || !callsData || !autoPlay) return;
     const call = callsData.entities[selectCallId];
     if (!call) return;
+    const listeningTo = (resumeIdRef.current && callsData.entities[resumeIdRef.current]) || currentCall;
+    const late = isLateArrival(call, listeningTo);
     if (!isPlaying) {
       const time = new Date(call.time);
       console.log("Playing Selected Call: " + call._id + " Start Time: " + time.toLocaleTimeString());
+      if (late && !resumeIdRef.current) resumeIdRef.current = currentCall._id;
       startCall(call);
-    } else if (isLateArrival(call, currentCall) && !lateIdsRef.current.includes(call._id)) {
+    } else if (late && !lateIdsRef.current.includes(call._id)) {
       console.log("Queued late call: " + call._id);
       lateIdsRef.current = [...lateIdsRef.current, call._id];
     }
@@ -265,6 +278,7 @@ function CallPlayer(props) {
         </div>
       </Container>
 
+      <StarUndo talkgroups={talkgroupsData ? talkgroupsData.talkgroups : false} />
       {needsTap &&
         <div style={{ position: 'fixed', bottom: 63, left: 0, right: 0, textAlign: 'center', zIndex: 1000, pointerEvents: 'none' }}>
           <Alert color="blue" display="inline-block" py={10} px={21}>

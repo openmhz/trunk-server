@@ -1,6 +1,6 @@
 import {
-  getNextPlayableId, getNextLateId, getNextCallId, isLateArrival, pendingLateIds,
-  isPlaybackStalled, nextAfterFailure, WATCHDOG_GRACE_MS
+  getNextPlayableId, getNextLateId, planNext, isLateArrival, pendingLateIds,
+  isPlaybackStalled, WATCHDOG_GRACE_MS
 } from './playback';
 
 // newest first, as in the call list
@@ -10,6 +10,11 @@ const entities = {
   c3: { _id: 'c3', time: '2026-01-01T10:03:00.000Z' },
   c2: { _id: 'c2', time: '2026-01-01T10:02:00.000Z' },
   c1: { _id: 'c1', time: '2026-01-01T10:01:00.000Z' },
+};
+const played = (e, ...keys) => {
+  const out = { ...e };
+  keys.forEach((k) => { out[k] = { ...out[k], played: true }; });
+  return out;
 };
 
 describe('getNextPlayableId', () => {
@@ -22,9 +27,8 @@ describe('getNextPlayableId', () => {
     expect(getNextPlayableId(ids, e, 'c2')).toBe('c4');
   });
 
-  it('skips calls that were already played', () => {
-    const e = { ...entities, c3: { ...entities.c3, played: true } };
-    expect(getNextPlayableId(ids, e, 'c2')).toBe('c4');
+  it('plays calls again when going back over ones already heard', () => {
+    expect(getNextPlayableId(ids, played(entities, 'c2', 'c3', 'c4'), 'c1')).toBe('c2');
   });
 
   it('returns null at the newest call, when everything newer failed, or for an unknown call', () => {
@@ -36,7 +40,7 @@ describe('getNextPlayableId', () => {
 });
 
 describe('isLateArrival', () => {
-  it('is true only for a call that started before the one playing', () => {
+  it('is true only for a call that started before the reference call', () => {
     expect(isLateArrival(entities.c1, entities.c3)).toBe(true);
     expect(isLateArrival(entities.c4, entities.c3)).toBe(false);
     expect(isLateArrival(entities.c3, entities.c3)).toBe(false);
@@ -47,8 +51,7 @@ describe('isLateArrival', () => {
 describe('getNextLateId', () => {
   it('picks the earliest-starting late call that has not played', () => {
     expect(getNextLateId(['c2', 'c1'], entities)).toBe('c1');
-    const e = { ...entities, c1: { ...entities.c1, played: true } };
-    expect(getNextLateId(['c2', 'c1'], e)).toBe('c2');
+    expect(getNextLateId(['c2', 'c1'], played(entities, 'c1'))).toBe('c2');
   });
 
   it('ignores failed, missing and empty entries', () => {
@@ -61,37 +64,39 @@ describe('getNextLateId', () => {
 
 describe('pendingLateIds', () => {
   it('drops late calls that played, failed or left the list', () => {
-    const e = { ...entities, c1: { ...entities.c1, played: true } };
-    expect(pendingLateIds(['c1', 'c2', 'gone'], e)).toEqual(['c2']);
+    expect(pendingLateIds(['c1', 'c2', 'gone'], played(entities, 'c1'))).toEqual(['c2']);
   });
 });
 
-describe('getNextCallId', () => {
-  // c1 started first but arrived while c3 was playing; c2 and c3 have already played.
-  const e = { ...entities, c2: { ...entities.c2, played: true }, c3: { ...entities.c3, played: true } };
-
-  it('plays a late call before moving on to newer calls', () => {
-    expect(getNextCallId({ ids, entities: e, currentId: 'c3', lateIds: ['c1'] })).toBe('c1');
+describe('planNext', () => {
+  it('without late calls, plays the next newer call', () => {
+    expect(planNext({ ids, entities, currentId: 'c2', lateIds: [], resumeId: null }))
+      .toEqual({ nextId: 'c3', resumeId: null });
   });
 
-  it('after the late call, continues with the next unplayed newer call', () => {
-    const after = { ...e, c1: { ...e.c1, played: true } };
-    expect(getNextCallId({ ids, entities: after, currentId: 'c1', lateIds: ['c1'] })).toBe('c4');
+  it('plays a late call first and remembers where to resume', () => {
+    // c1 started first but arrived while c3 was playing
+    const e = played(entities, 'c2', 'c3');
+    expect(planNext({ ids, entities: e, currentId: 'c3', lateIds: ['c1'], resumeId: null }))
+      .toEqual({ nextId: 'c1', resumeId: 'c3' });
   });
 
-  it('falls back to the newer call when nothing is late', () => {
-    expect(getNextCallId({ ids, entities, currentId: 'c2', lateIds: [] })).toBe('c3');
-  });
-});
-
-describe('nextAfterFailure', () => {
-  it('advances only when autoplay is on', () => {
-    expect(nextAfterFailure({ autoPlay: true, ids, entities, failedId: 'c1' })).toBe('c2');
-    expect(nextAfterFailure({ autoPlay: false, ids, entities, failedId: 'c1' })).toBeNull();
+  it('after the late call, resumes after the call that was cut into, not after the late call', () => {
+    const e = played(entities, 'c1', 'c2', 'c3');
+    expect(planNext({ ids, entities: e, currentId: 'c1', lateIds: ['c1'], resumeId: 'c3' }))
+      .toEqual({ nextId: 'c4', resumeId: null });
   });
 
-  it('plays a late call first', () => {
-    expect(nextAfterFailure({ autoPlay: true, ids, entities, failedId: 'c3', lateIds: ['c1'] })).toBe('c1');
+  it('keeps the first resume point across several late calls', () => {
+    const ids5 = ['c4', 'c3', 'c2', 'c1', 'c0'];
+    const e = { ...played(entities, 'c3', 'c0'), c0: { _id: 'c0', time: '2026-01-01T10:00:00.000Z', played: true } };
+    expect(planNext({ ids: ids5, entities: e, currentId: 'c0', lateIds: ['c0', 'c2'], resumeId: 'c3' }))
+      .toEqual({ nextId: 'c2', resumeId: 'c3' });
+  });
+
+  it('falls back to the current call when the resume point has left the list', () => {
+    expect(planNext({ ids, entities, currentId: 'c1', lateIds: [], resumeId: 'gone' }))
+      .toEqual({ nextId: 'c2', resumeId: null });
   });
 });
 

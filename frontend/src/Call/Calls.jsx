@@ -6,7 +6,7 @@ import CalendarModal from "./components/CalendarModal";
 import CallPlayer from "./CallPlayer";
 import Activity from "./Activity";
 import { useSelector, useDispatch, useStore } from 'react-redux'
-import { setFilter, setDateFilter } from "../features/callPlayer/callPlayerSlice";
+import { setFilter, setDateFilter, setAllFilter } from "../features/callPlayer/callPlayerSlice";
 import { getCalls, addCall, getOlderCalls, getNewerCalls, clearCallsError } from "../features/calls/callsSlice";
 import { useGetGroupsQuery, useGetSystemsQuery, } from '../features/api/apiSlice'
 import { Alert, Badge, Button, Center, Drawer, Loader, Text, UnstyledButton } from "@mantine/core";
@@ -21,7 +21,7 @@ function Calls(props) {
   const { shortName } = useParams();
   const { data: allSystems, isSuccess } = useGetSystemsQuery();
   const { data: groupsData, isSuccess: isGroupsSuccess } = useGetGroupsQuery(shortName);
-  const { loading: callsLoading, data: callsData, error: callsError } = useSelector((state) => state.calls);
+  const { loading: callsLoading, data: callsData, error: callsError, failedLoads } = useSelector((state) => state.calls);
   const socket = getSocket();
   const store = useStore();
 
@@ -38,6 +38,7 @@ function Calls(props) {
   const [live, setLive] = useState(true);
   const [initShortName, setInitShortName] = useState(null); // which system the filter state was last initialised for
   const [errorDismissed, setErrorDismissed] = useState(false);
+  const [groupGone, setGroupGone] = useState(false); // the group in the link no longer exists
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -300,6 +301,7 @@ function Calls(props) {
     }
 
     setLive(isLive);
+    setGroupGone(false);
     setInitialCallId(callId);
     dispatch(setFilter(filter));
     setInitShortName(shortName);
@@ -384,14 +386,28 @@ function Calls(props) {
     updateUri();
   }, [ready, filterGroupId, talkgroupKey, filterType, filterDate, filterStarred, initialCallId])
 
-  // Retry a failed list load automatically, and let the user dismiss the message
+  // Retry a failed list load automatically, and let the user dismiss the message.
+  // A 4xx won't fix itself, so it is not retried. A group that was deleted (a stale
+  // or malformed bookmark or shared link) falls back to all calls. The first failure is retried
+  // quickly without a message; the message only shows if the retry fails too.
+  const errorStatus = callsError ? callsError.status : null;
+  const isClientError = errorStatus >= 400 && errorStatus < 500;
+  const willRetry = callsError && callsError.source === 'getCalls' && !isClientError;
   useEffect(() => {
     setErrorDismissed(false);
-    if (callsError && callsError.source === 'getCalls') {
-      const timer = setTimeout(() => dispatch(getCalls({})), 10000);
-      return () => clearTimeout(timer);
+    if (!callsError || callsError.source !== 'getCalls') return;
+    if ((errorStatus === 404 || errorStatus === 400) && filterType === 1) {
+      console.log("Group " + filterGroupId + " no longer exists, showing all calls");
+      dispatch(clearCallsError());
+      dispatch(setAllFilter());
+      setGroupGone(true);
+      return;
     }
+    if (isClientError) return;
+    const timer = setTimeout(() => dispatch(getCalls({})), failedLoads > 1 ? 10000 : 2000);
+    return () => clearTimeout(timer);
   }, [callsError])
+  const showError = callsError && !errorDismissed && !(willRetry && failedLoads < 2);
 
   const handleRetry = () => {
     dispatch(clearCallsError());
@@ -489,9 +505,16 @@ function Calls(props) {
         </div>
       </div>
 
-      {callsError && !errorDismissed &&
+      {groupGone && filterType !== 1 && !showError &&
+        <Alert color="blue" withCloseButton closeButtonLabel="Dismiss" onClose={() => setGroupGone(false)}
+          title="That group no longer exists"
+          style={{ position: 'fixed', top: 56, left: 14, right: 14, zIndex: 900 }}>
+          <Text size="md">Showing all calls instead.</Text>
+        </Alert>
+      }
+      {showError &&
         <Alert color="yellow" withCloseButton closeButtonLabel="Dismiss" onClose={() => setErrorDismissed(true)}
-          title={`Couldn't load calls${callsError.source === 'getCalls' ? ' — retrying' : ''}`}
+          title={`Couldn't load calls${willRetry ? ' — retrying' : ''}`}
           style={{ position: 'fixed', top: 56, left: 14, right: 14, zIndex: 900 }}>
           <Text size="md">{callsError.message} <Button size="compact-xs" variant="default" onClick={handleRetry}>Retry</Button></Text>
         </Alert>
