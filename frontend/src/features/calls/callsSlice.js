@@ -62,6 +62,11 @@ export const callsAdapter = createEntityAdapter({
 
 // Maximum number of calls kept in memory while listening live.
 export const MAX_LIVE_CALLS = 500;
+// Once the user has loaded older calls, live calls no longer push those out: the list
+// only grows, up to this ceiling, until the next full load (reload, filter change, Live).
+// Trimming at 500 dropped the calls the user had scrolled back to as soon as the next
+// live call arrived, and autoplay then jumped from the playing call to whatever was left.
+export const MAX_BROWSE_CALLS = 5000;
 
 const STARRED_KEY = "openmhz-starred-calls";
 
@@ -90,6 +95,7 @@ const initialState = {
     loading: false,
     error: null,        // { message, source, status } of the last failed fetch, cleared on the next success
     failedLoads: 0,     // consecutive failed getCalls, so a single blip can be retried quietly
+    pagedBack: false,   // older calls were loaded since the last full load: don't trim them away
     recentStar: null,   // { id, talkgroupNum, time, seq } of the last call starred here, for "Undo"
     currentRequestId: null,
     data: callsAdapter.getInitialState(),
@@ -257,7 +263,7 @@ export const callsSlice = createSlice({
       reducer: (state, action) => {
         const { call, keepIds, max } = action.payload;
         state.data = callsAdapter.addOne(state.data, { ...call, played: false });
-        trimCalls(state, max, [call._id, ...keepIds]);
+        trimCalls(state, state.pagedBack ? Math.max(max, MAX_BROWSE_CALLS) : max, [call._id, ...keepIds]);
         if (state.data.ids.length > 0) {
           state.oldestCallTime = new Date(state.data.entities[state.data.ids[state.data.ids.length - 1]].time).getTime();
         }
@@ -292,6 +298,7 @@ export const callsSlice = createSlice({
       state.loading = false;
       state.error = null;
       state.failedLoads = 0;
+      state.pagedBack = false;
       state.data = callsAdapter.setAll(state.data, withPlayed(payload.calls))
       updateTimes(state);
     },
@@ -302,6 +309,7 @@ export const callsSlice = createSlice({
     [getOlderCalls.fulfilled]: (state, {payload}) => {
       state.loading = false;
       state.error = null;
+      if (payload.calls.length > 0) state.pagedBack = true;
       state.data = callsAdapter.addMany(state.data, withPlayed(payload.calls))
       updateTimes(state);
     },

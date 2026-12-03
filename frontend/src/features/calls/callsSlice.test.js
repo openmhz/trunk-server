@@ -1,5 +1,6 @@
 import {
   callsReducer, addCall, playedCall, addStar, removeStar, getCalls, getOlderCalls, MAX_LIVE_CALLS,
+  MAX_BROWSE_CALLS,
   dismissRecentStar,
 } from './callsSlice';
 
@@ -40,6 +41,45 @@ describe('callsSlice live cap', () => {
     for (let i = 1; i <= MAX_LIVE_CALLS + 50; i++) calls.push(mkCall(i));
     state = run(state, getOlderCalls.fulfilled({ calls }, 'r', undefined));
     expect(state.data.ids).toHaveLength(MAX_LIVE_CALLS + 50);
+  });
+
+  // Listening live, then scrolling back: the next live calls must not drop what was loaded.
+  const liveThenPagedBack = () => {
+    let state = callsReducer(undefined, { type: '@@init' });
+    for (let i = 1001; i <= 1000 + MAX_LIVE_CALLS; i++) state = callsReducer(state, addCall(mkCall(i)));
+    const older = [];
+    for (let i = 1; i <= 100; i++) older.push(mkCall(i));
+    return callsReducer(state, getOlderCalls.fulfilled({ calls: older }, 'r', undefined));
+  };
+
+  it('keeps calls paged in from scrolling back when live calls arrive', () => {
+    let state = liveThenPagedBack();
+    for (let i = 2001; i <= 2010; i++) state = callsReducer(state, addCall(mkCall(i), [mkCall(50)._id]));
+    expect(state.data.ids).toHaveLength(MAX_LIVE_CALLS + 100 + 10);
+    expect(state.data.entities[mkCall(1)._id]).toBeDefined();
+    expect(state.data.entities[mkCall(51)._id]).toBeDefined(); // the call after the playing one
+  });
+
+  it('still caps a list that was paged back, at the larger ceiling', () => {
+    let state = liveThenPagedBack();
+    // page back until the list is exactly at the ceiling, then a few live calls arrive
+    const more = [];
+    for (let i = 0; i < MAX_BROWSE_CALLS - (MAX_LIVE_CALLS + 100); i++) more.push(mkCall(10000 + i));
+    state = callsReducer(state, getOlderCalls.fulfilled({ calls: more }, 'r', undefined));
+    expect(state.data.ids).toHaveLength(MAX_BROWSE_CALLS);
+    for (let i = 0; i < 5; i++) state = callsReducer(state, addCall(mkCall(20000 + i)));
+    expect(state.data.ids).toHaveLength(MAX_BROWSE_CALLS);
+    expect(state.data.entities[mkCall(1)._id]).toBeUndefined();
+    expect(state.data.entities[mkCall(20004)._id]).toBeDefined();
+  });
+
+  it('goes back to the live cap after a full reload', () => {
+    let state = liveThenPagedBack();
+    const fresh = [];
+    for (let i = 1; i <= MAX_LIVE_CALLS; i++) fresh.push(mkCall(5000 + i));
+    state = run(state, getCalls.pending('r2', {}), getCalls.fulfilled({ calls: fresh }, 'r2', {}));
+    state = callsReducer(state, addCall(mkCall(9000)));
+    expect(state.data.ids).toHaveLength(MAX_LIVE_CALLS);
   });
 });
 
