@@ -106,10 +106,13 @@ const MediaPlayer = (props) => {
       latest.current.props.onPlayPause(true);
     };
 
+    // The media element also fires 'pause' when a call plays to the end; `ended` tells
+    // that apart from a real pause (the button, headphones, the lock screen).
     const onPause = () => {
       if (silenceRef.current) return;
       setIsPlaying(false);
-      latest.current.props.onPlayPause(false);
+      const media = ws.getMediaElement();
+      latest.current.props.onPlayPause(false, { ended: Boolean(media && media.ended) });
     };
 
     const onProgress = () => {

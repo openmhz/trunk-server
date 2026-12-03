@@ -56,6 +56,7 @@ function CallPlayer(props) {
   const failedAttemptRef = useRef(-1);  // attempt that was already reported as failed
   const lateIdsRef = useRef([]);        // live calls that started before the call playing when they arrived
   const resumeIdRef = useRef(null);     // call to carry on from once the late calls have played
+  const userPausedRef = useRef(false);  // paused by the user (not just finished): new live calls wait
 
   let currentCallId = false;
 
@@ -68,6 +69,7 @@ function CallPlayer(props) {
     attemptRef.current += 1;
     startedAtRef.current = Date.now();
     lastProgressRef.current = 0;
+    userPausedRef.current = false;
     setCurrentCall(call);
     dispatch(setCurrentCallId(call._id));
     dispatch(playedCall(call._id));
@@ -98,8 +100,9 @@ function CallPlayer(props) {
     dispatch(setCurrentCallId(false));
   }, []);
 
-  const handlePlayPause = (playing) => {
+  const handlePlayPause = (playing, info) => {
     setIsPlaying(playing);
+    userPausedRef.current = !playing && !(info && info.ended);
     if (playing) {
       setNeedsTap(false);
       lastProgressRef.current = Date.now();
@@ -222,7 +225,9 @@ function CallPlayer(props) {
     if (!call) return;
     const listeningTo = (resumeIdRef.current && callsData.entities[resumeIdRef.current]) || currentCall;
     const late = isLateArrival(call, listeningTo);
-    if (!isPlaying) {
+    // A paused call stays paused: a new live call doesn't take over, and autoplay
+    // carries on from the paused call when the user resumes it.
+    if (!isPlaying && !userPausedRef.current) {
       const time = new Date(call.time);
       console.log("Playing Selected Call: " + call._id + " Start Time: " + time.toLocaleTimeString());
       if (late && !resumeIdRef.current) resumeIdRef.current = currentCall._id;
