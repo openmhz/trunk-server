@@ -56,7 +56,7 @@ You agree not to sell, resell, or offer for any commercial purposes, any portion
 
 <Title order={2} className="header" mt={32} mb={16}>5. API Access</Title>
 
-The OpenMHz API is designed solely to support the OpenMHz website frontend and iOS app. You may not use the API for any other purpose without explicit permission from OpenMHz. The infrastructure for OpenMHz has not been well designed, and unauthorized use may result in the whole thing crashing. Additionally, some API calls may place a significant load on the server, and preplanning is required to avoid this. We will allow for API access on a case-by-case basis. Please contact us at: support@openmhz.com
+The OpenMHz API is designed solely to support the OpenMHz website frontend and iOS app. You may not use the API for any other purpose without explicit permission from OpenMHz. The infrastructure for OpenMHz has not been well designed, and unauthorized use may result in the whole thing crashing. Additionally, some API calls may place a significant load on the server, and preplanning is required to avoid this. At this time, we aren't able to accommodate API access requests, as we don't currently have plans to expand it.
 
 <Title order={2} className="header" mt={32} mb={16}>6. Legal Compliance</Title>
 
