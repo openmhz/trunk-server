@@ -10,7 +10,8 @@
 #                                       cap the systemd journal at 500 MB (it kept
 #                                       ~4 GB: every container log is also stored there)
 #   /etc/cron.d/openmhz                 daily database backup; weekly removal of
-#                                       untagged Docker images and old build cache
+#                                       untagged Docker images and old build cache;
+#                                       monthly cleanup of Mailjet contacts
 #
 # Everything here is plain config files; re-running replaces them with the
 # current version. Remove a file to undo that part.
@@ -74,6 +75,10 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # cache older than a week. Tagged images, including the *-previous rollback
 # images that deploy.sh keeps, are not touched.
 30 10 * * 0 root (date -u; docker image prune -f --filter until=168h; docker builder prune -f --filter until=168h) >> /var/log/openmhz-maintenance.log 2>&1
+
+# 10:45 on the 1st: delete Mailjet contacts that aren't on a contact list. Mailjet
+# blocks all sending when a free account passes 1,000 contacts.
+45 10 1 * * root ${repo}/ops/mail.sh clean-contacts --apply >> /var/log/openmhz-maintenance.log 2>&1
 EOF
 }
 

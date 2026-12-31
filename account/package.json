@@ -18,7 +18,7 @@
   "scripts": {
     "start": "vite",
     "build": "NODE_ENV=production vite build",
-    "test": "cd server && node --test test/*.test.js",
+    "test": "cd server && node --test --test-concurrency=1 test/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

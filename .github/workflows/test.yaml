@@ -41,10 +41,12 @@ jobs:
       - name: Check every REACT_APP_* variable reaches its image build
         run: node scripts/check-build-args.js
 
-      - name: Check the database scripts parse
+      - name: Check the maintenance scripts parse
         run: |
           bash -n mongo/db.sh
           bash -n mongo/backup.sh
+          bash -n ops/mail.sh
+          bash -n ops/setup-host.sh
           node --check mongo/scripts/maintain.js
 
   # nginx exits at startup if its config is invalid, which takes every site

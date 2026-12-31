@@ -137,6 +137,7 @@ If you are having trouble with Docker Compose not building the images, try addin
 - a 500 MB cap on the systemd journal
 - a daily database backup (`mongo/backup.sh`, 10:15 UTC)
 - a weekly cleanup of untagged Docker images and old build cache (Sundays, 10:30 UTC)
+- a monthly cleanup of Mailjet contacts (the 1st, 10:45 UTC; see [Email](#email))
 
 Re-running the script updates these files. Output from the cron jobs goes to `/var/log/openmhz-maintenance.log`.
 
@@ -266,6 +267,17 @@ db.users.updateOne(
 
 
 
+
+### Email
+`ops/mail.sh` runs the scripts in `account/server/scripts/` inside the running account container. Both commands are dry runs until you add `--apply`, and both are safe to repeat.
+
+```bash
+./ops/mail.sh resend-confirmations --since 2026-12-11 --limit 25 --apply
+./ops/mail.sh clean-contacts --apply
+```
+
+- `resend-confirmations` emails accounts created since that date that were never sent a confirmation, oldest first. Each run sends one batch (25 unless you set `--limit`), and the next run continues from there. It stops if three sends in a row fail. The links work for 24 hours.
+- `clean-contacts` permanently deletes Mailjet contacts. Mailjet saves everyone the site emails as a contact, and blocks all sending once a free account has more than 1,000. It keeps anyone on a contact list, anyone who unsubscribed, complained or was excluded, and anyone added in the last 7 days (`--days`). OpenMHz accounts aren't affected.
 
 ### Maintaining the database
 `mongo/db.sh` runs the maintenance scripts in `mongo/scripts/maintain.js` inside the running mongo container. Run it from the Docker host. Commands that change data are dry runs until you add `--apply`, every command is safe to repeat, and none of them deletes a system that is receiving calls.
