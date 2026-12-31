@@ -404,6 +404,8 @@ async function handleSendConfirmEmail(user) {
     userId: user._id
   };
 }
+// Also used by scripts/resend-confirmations.js.
+exports.handleSendConfirmEmail = handleSendConfirmEmail;
 
 // -------------------------------------------
 exports.sendConfirmEmail = async function (req, res, next) {
